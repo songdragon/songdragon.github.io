@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="pixel">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>三、企业 AI 协作，真正需要沉淀的是什么？ · DRAGON</title>
+  <meta name="description" content="三条 Issue，写的时候都对，也都关了。半年后，新来的同事问我，这个客户今天到底能重试几次？"><meta name="theme-color" content="#f7f3e8">
+  <link rel="canonical" href="https://songdragon.github.io/posts/multica-03-enterprise-delivery/">
+  <link rel="icon" href="/assets/brand/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="DRAGON RSS" href="/feed.xml">
+  <link rel="describedby" type="text/plain" href="/llms.txt">
+  <script>try{const t=localStorage.getItem('dragon-blog-theme');if(['pixel','matrix','ice'].includes(t))document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="/assets/css/site.css">
+  <link rel="stylesheet" href="/assets/css/katex.min.css">
+  <script defer src="/assets/js/site.js"></script>
+</head>
+<body data-base="" data-page="post">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <aside class="rail" aria-label="章节导航">
+    <a class="rail-logo" href="/" aria-label="DRAGON 首页"><img src="/assets/brand/logo.png" width="64" height="64" alt="DRAGON 蓝色思想回路标识"></a>
+    <nav class="rail-nav" aria-label="网站章节">
+      <a class="rail-link active" data-section-link="articles" href="/#articles"><span class="mono">01</span><span>文章</span></a>
+      <a class="rail-link" data-section-link="lab" href="/#lab"><span class="mono">02</span><span>实验室</span></a>
+      <a class="rail-link" data-section-link="play" href="/#play"><span class="mono">03</span><span>游乐场</span></a>
+      <a class="rail-link" data-section-link="about" href="/#about"><span class="mono">04</span><span>关于</span></a>
+    </nav>
+    <div class="rail-progress" aria-label="页面阅读进度"><div class="progress-track" aria-hidden="true"><i></i></div><span class="rail-progress-label mono" data-progress-label>0%</span></div>
+  </aside>
+  <div class="site-frame">
+    <header class="site-header container">
+      <div class="brand-group"><a class="brand" href="/"><img src="/assets/brand/logo.png" alt="" width="34" height="34">DRAGON</a><span class="edition" data-edition>像素档案 / PIXEL ARCHIVE</span></div>
+      <nav class="theme-picker" aria-label="网站主题">
+        <button class="theme-button" type="button" data-theme-choice="matrix" aria-pressed="false">矩阵</button><span class="theme-separator" aria-hidden="true">/</span>
+        <button class="theme-button" type="button" data-theme-choice="pixel" aria-pressed="true">像素</button><span class="theme-separator" aria-hidden="true">/</span>
+        <button class="theme-button" type="button" data-theme-choice="ice" aria-pressed="false">实验室</button>
+      </nav>
+    </header>
+    <nav class="mobile-nav" aria-label="移动端章节"><a class="active" data-section-link="articles" href="/#articles">文章</a><a data-section-link="lab" href="/#lab">实验室</a><a data-section-link="play" href="/#play">游乐场</a><a data-section-link="about" href="/#about">关于</a></nav>
+    <main id="main" class="container"><div class="reading-layout">
+  <aside class="post-toc" aria-label="文章目录"><a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回笔记</a><div class="toc-block"><p class="toc-label">ON THIS PAGE / 本文目录</p><nav class="toc-list" aria-label="正文小节"></nav><noscript><p class="section-note">正文可直接阅读；启用 JavaScript 后显示章节目录。</p></noscript></div></aside>
+  <article class="post-article">
+    <header>
+      <div class="post-kicker"><span class="category" data-category="ai">AI 与工程</span></div>
+      <h1>三、企业 AI 协作，真正需要沉淀的是什么？</h1>
+      <div class="post-meta">
+        <span>Dragon</span>
+        <time datetime="2026-11-08">2026.11.08</time>
+        <span>5 分钟阅读</span>
+        
+        
+          
+          <details class="ai-disclosure">
+            <summary title="协作工具 · Codex"><span aria-hidden="true">✦</span>AI 辅助创作</summary>
+            <p>观点由我提供，Codex 协助整理、起草和修改。导入重试是举例，文中的协作方式是我的设想。</p>
+          </details>
+        
+      </div>
+      <p class="post-summary">三条 Issue，写的时候都对，也都关了。半年后，新来的同事问我，这个客户今天到底能重试几次？</p>
+    </header>
+    <div class="prose"><p>写了三篇 Multica，我反倒觉得，<strong>未来企业 AI 协作的落点不在 Multica。</strong></p>
+<p><a href="../multica-01-ai-task-collaboration/">第一篇</a>里，接口改到一半，我去休假了。<a href="../multica-02-team-infrastructure/">第二篇</a>里，为了让同事少给我打几个电话，我把接口的兼容规则写了下来。</p>
+<p>假设半年以后，最后一个老调用方也迁走了。大家商量了一下，以后调用这个接口必须传时区。代码改了，测试补了，发版了，Issue 也关了。</p>
+<p>我休假前写的那份规格，还白纸黑字写着，不传时区就按北京时间处理。</p>
+<p>这下好了。我不写，同事好歹还知道来问我。我写了，他和他的 AI 都放心照着做了。</p>
+<h2 id="%E4%BC%81%E4%B8%9A%E5%85%B6%E5%AE%9E%E6%8C%BA%E8%88%8D%E5%BE%97%E5%86%99%E6%96%87%E6%A1%A3%E7%9A%84" tabindex="-1">企业其实挺舍得写文档的</h2>
+<p>做了这么多年软件开发，我见过的需求文档、设计文档、接口文档、项目 Wiki，实在不少。再加上各种会议纪要、历史 Issue，估计没几个人有耐心从头读完。</p>
+<p>真要改一个好几年没碰过的功能，我打开文档，多半还是要问旁边的同事一句，“这个现在还对么？”</p>
+<p>以前找不到文档，大家觉得缺个知识库。现在 AI 能在几秒钟里帮我翻出十几份相关的文档，我反倒更想知道，<strong>今天到底该信哪一份？</strong></p>
+<h2 id="%E7%AC%AC%E5%9B%9B%E6%AC%A1%E8%AF%B7%E6%B1%82%EF%BC%8C%E5%88%B0%E5%BA%95%E8%AF%A5%E4%B8%8D%E8%AF%A5%E6%8B%92%E7%BB%9D%EF%BC%9F" tabindex="-1">第四次请求，到底该不该拒绝？</h2>
+<p>换个例子。假设我们做了个数据导入功能，偶尔导入失败，用户得把文件重新传一遍。于是产品提了个需求，加个重试按钮。</p>
+<p>同一批数据，最多重试三次。</p>
+<p>开发让 AI 加了个计数器，测试让 AI 补了几个用例。连着重试三次，按钮灰了。验收通过，关单。</p>
+<p>过了两天，有人报了个问题。第三次重试，服务端已经创建了任务，响应却在路上丢了。客户端等到超时，把同一个请求又发了一遍。服务端一看，三次用完了，拒绝。</p>
+<p>用户明明只点了三次，怎么就超限了？</p>
+<p>这时候，把所有聊天记录都翻出来，可能也找不到答案。当初谁都没问过，这个“三次”，数的是请求，还是实际创建的重试任务？</p>
+<p>假设产品和开发最后商量好了。初次导入不算，每新建一个重试任务才算一次。同一次重试沿用同一个请求 ID，重复提交时返回已有任务。</p>
+<p>于是，同样是发到重试接口的第四个请求，带着第三次的请求 ID 来，就把已经创建好的任务返回去。换个新 ID 来，那才叫第四次重试，得拒绝。</p>
+<p>我会把这两种情况都写成回归用例。这次修复做完，Issue 可以关。以后谁再改这段代码，这两条测试还得跑。</p>
+<h2 id="%E4%B8%89%E6%9D%A1-issue%EF%BC%8C%E5%93%AA%E4%B8%80%E6%9D%A1%E6%98%AF%E6%9C%80%E6%96%B0%E7%89%88%EF%BC%9F" tabindex="-1">三条 Issue，哪一条是最新版？</h2>
+<p>第一条 Issue，加重试，最多三次。</p>
+<p>第二条 Issue，处理超时重发，同一个请求不能重复计数。</p>
+<p>第三条 Issue，给其中一类企业客户把重试上限放宽到五次。</p>
+<p>三条 Issue 写的时候都对，最后也都关了。</p>
+<p>半年后，做移动端的同事要加个重试入口。我应该把哪一条发给他？</p>
+<p>发第三条，他知道有些客户能重试五次了。可手机网络不好，第三次请求超时，重发的时候要不要换个 ID，第三条里压根没提。</p>
+<p><strong>这就是我不赞成按 Issue 沉淀企业知识的原因。</strong> 一条 Issue 讲的是这次改了什么。新同事接手的，是一个已经改过很多次的功能。</p>
+<p>他打开“数据导入”这份规格，就应该能查到哪些错误允许重试、哪些客户能试五次、超时重发怎么算。想知道当初为什么这么定，再顺着链接去翻那几条 Issue。</p>
+<h2 id="%E6%97%A2%E7%84%B6%E4%BB%A3%E7%A0%81%E9%83%BD%E6%98%AF%E4%BD%A0%E6%94%B9%E7%9A%84%EF%BC%8C%E6%96%87%E6%A1%A3%E6%80%8E%E4%B9%88%E5%8F%88%E8%BD%AE%E5%88%B0%E6%88%91%E5%86%99%E4%BA%86%EF%BC%9F" tabindex="-1">既然代码都是你改的，文档怎么又轮到我写了？</h2>
+<p>以前要求开发人员写完代码记得更新文档，大家都嫌麻烦。说实话，我自己也嫌麻烦。</p>
+<p>跟 AI 讨论了半天，需求是它帮我整理的，代码是它改的，测试也是它补的。临了，它给我总结了这次改了哪几个文件，跑了哪些测试。</p>
+<p>然后呢？我照着它的总结，再去改一遍文档？</p>
+<p>我倒希望它少给我写一份总结，顺手把原来的文档改了。让我看看改动，哪里写得不对，我再给它指出来。</p>
+<p>就拿第三条 Issue 来说。假设这次只给签了新协议的企业客户放宽次数，我希望 AI 提交代码的时候，把这几处改动也一起交给我看。</p>
+<table>
+<thead>
+<tr>
+<th>改哪里</th>
+<th>我想看到的变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据导入的业务规格</td>
+<td>默认仍为三次，写清楚哪些客户从什么时候起可以重试五次</td>
+</tr>
+<tr>
+<td>接口文档</td>
+<td>告诉客户端去哪里取当前客户的重试上限，超时重发照旧沿用原请求 ID</td>
+</tr>
+<tr>
+<td>客服的操作说明</td>
+<td>客户问为什么自己只有三次，客服知道去哪里核对</td>
+</tr>
+<tr>
+<td>回归测试</td>
+<td>默认客户第四次重试被拒绝，新协议生效的客户能重试五次，两边超时重发都不多计一次</td>
+</tr>
+</tbody>
+</table>
+<p>这里面有些事 AI 自己定不了。比如老客户续签算不算，产品负责人得先说清楚。接口怎么兼容老客户端，开发得确认。改完以后，原来负责这些内容的人一起看一遍。</p>
+<p>还有个小问题。协议今天签，下个月才生效。新规格今天就写好了，客服今天来查，应该告诉客户能重试三次，还是五次？</p>
+<p><strong>最后编辑的那一版，未必是今天生效的那一版。</strong></p>
+<p>在公司，我们团队还是把文档、Spec 这些东西放在 Git 仓库里。需求变了，随时可以接着改。平时打开文件，看到的就是大家最后定下来的那一版。想知道原来怎么写的，哪次改了哪几行，翻翻提交记录就行。</p>
+<p>我哪天把“三次”改成了“五次”，Git 记得。客户从哪天起能重试五次，还得我自己写清楚。</p>
+<p>这才是我希望企业的知识库能做好的事。每次需求变化，都接着改原来那份内容。新规则由谁确认、对谁生效、什么时候生效，都能查到。平时人和 AI 读到的是当前适用的规则，要追溯时，旧版本也还在。</p>
+<h2 id="%E6%98%8E%E5%A4%A9%E4%B8%8D%E7%94%A8-multica-%E4%BA%86%E5%91%A2%EF%BC%9F" tabindex="-1">明天不用 Multica 了呢？</h2>
+<p>Multica 有 <a href="https://multica.ai/docs/workspace-docs">Workspace Docs</a>，人和 Agent 都能编辑，也能回看和恢复历史版本。拿它维护这些内容，当然可以。要是公司已经有一套用得顺手的知识库，我也没兴趣让大家再抄一份。</p>
+<p>如果今天换掉 Multica，我希望要做的事情很简单。把现行规格和历史版本带走，更新仓库 README 里指向规格的链接，检查权限，再跑一遍测试。</p>
+<p>至于这个客户到底能重试几次，总不能找当年参与过的几个人，再开个会回忆一下吧。</p>
+<p>我希望有一天，公司来了个新同事，打开自己喜欢的 Coding Agent，接入他有权限访问的知识库和代码仓库，就可以开始干活了。</p>
+<p>他喜欢 Codex 就用 Codex，喜欢 Claude Code 就用 Claude Code。批量的活儿，写个脚本调 CLI 去跑。</p>
+<p>上一篇我还说模型的能力不会趋同，怎么到了这里，又希望工具可以随便换了？</p>
+<p>恰恰因为各家本事不一样，我才想自己挑。换个模型，拿刚才那几条重试规则试一遍。它改的时候漏了哪个例外，有测试能跑，有规格能对，也有人知道怎么验收。</p>
+<p>活儿干完了，AI 顺手把规格、文档和测试也改了。新同事看一遍，没什么问题，跟代码一起交付。</p>
+<p>下一个人再来接手，打开文档就知道，这个客户今天能重试几次，下个月又能重试几次。</p>
+<p><strong>公司花了几年才弄明白的事情，总不能每换一个 Agent，就再教一遍。</strong></p>
+<p>这才是我理解的 AI Native。</p>
+<p>虽然在我看来，AI Native 也是个新造出来的概念。</p>
+<p>上一篇：<a href="../multica-02-team-infrastructure/">二、为什么我不认同 Multica 的设计理念？</a></p>
+<p>系列起点：<a href="../multica-01-ai-task-collaboration/">一、当每个人都能指挥 AI，团队该怎么协作？</a></p>
+<p><em>最后修订于 2026 年 12 月 31 日。</em></p>
+</div>
+    <footer class="post-end"><a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回全部笔记</a></footer>
+  </article>
+</div>
+</main>
+    <footer class="site-footer container"><span class="mono">DRAGON © 2026 / KEEP THE LOOP OPEN.</span><nav class="footer-links" aria-label="页脚"><a href="/feed.xml">RSS</a><a href="/#about">关于</a></nav></footer>
+  </div>
+</body>
+</html>
