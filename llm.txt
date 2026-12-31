@@ -1,0 +1,13 @@
+# DRAGON
+
+> 软件工程师，记录算法、AI 与量化研究，也收藏游戏与音乐里的灵感。
+
+## 文章
+
+- [2026 年终随笔｜AI 还只是 AI](https://songdragon.github.io/posts/year-in-review-2026/): 我一直很好奇，网上那些把 AI 捧上天的人，到底用 AI 做出了什么产品？年底一盘点，觉得这个问题得先问问自己。
+
+## Optional
+
+- [博客首页](https://songdragon.github.io/)
+- [RSS 订阅](https://songdragon.github.io/feed.xml)
+- [站点地图](https://songdragon.github.io/sitemap.xml)
