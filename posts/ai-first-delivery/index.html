@@ -1,0 +1,1548 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="pixel">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 编程能否一次做对、做全？ · DRAGON</title>
+  <meta name="description" content="同一道题运行十次，有几次能通过？只看到一份成功的实现，能有多大把握把下一项工作交给 AI 独立完成？从一次跨版本回归出发，结合 HumanEval 的采样实验和 500 道编程任务的逐题复算，考察首次交付的可靠性。"><meta name="theme-color" content="#f7f3e8">
+  <link rel="canonical" href="https://songdragon.github.io/posts/ai-first-delivery/">
+  <link rel="icon" href="/assets/brand/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="DRAGON RSS" href="/feed.xml">
+  <link rel="describedby" type="text/plain" href="/llms.txt">
+  <script>try{const t=localStorage.getItem('dragon-blog-theme');if(['pixel','matrix','ice'].includes(t))document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="/assets/css/site.css">
+  <link rel="stylesheet" href="/assets/css/katex.min.css">
+  <script defer src="/assets/js/site.js"></script>
+</head>
+<body data-base="" data-page="post">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <aside class="rail" aria-label="章节导航">
+    <a class="rail-logo" href="/" aria-label="DRAGON 首页"><img src="/assets/brand/logo.png" width="64" height="64" alt="DRAGON 蓝色思想回路标识"></a>
+    <nav class="rail-nav" aria-label="网站章节">
+      <a class="rail-link active" data-section-link="articles" href="/#articles"><span class="mono">01</span><span>文章</span></a>
+      <a class="rail-link" data-section-link="lab" href="/#lab"><span class="mono">02</span><span>实验室</span></a>
+      <a class="rail-link" data-section-link="play" href="/#play"><span class="mono">03</span><span>游乐场</span></a>
+      <a class="rail-link" data-section-link="about" href="/#about"><span class="mono">04</span><span>关于</span></a>
+    </nav>
+    <div class="rail-progress" aria-label="页面阅读进度"><div class="progress-track" aria-hidden="true"><i></i></div><span class="rail-progress-label mono" data-progress-label>0%</span></div>
+  </aside>
+  <div class="site-frame">
+    <header class="site-header container">
+      <div class="brand-group"><a class="brand" href="/"><img src="/assets/brand/logo.png" alt="" width="34" height="34">DRAGON</a><span class="edition" data-edition>像素档案 / PIXEL ARCHIVE</span></div>
+      <nav class="theme-picker" aria-label="网站主题">
+        <button class="theme-button" type="button" data-theme-choice="matrix" aria-pressed="false">矩阵</button><span class="theme-separator" aria-hidden="true">/</span>
+        <button class="theme-button" type="button" data-theme-choice="pixel" aria-pressed="true">像素</button><span class="theme-separator" aria-hidden="true">/</span>
+        <button class="theme-button" type="button" data-theme-choice="ice" aria-pressed="false">实验室</button>
+      </nav>
+    </header>
+    <nav class="mobile-nav" aria-label="移动端章节"><a class="active" data-section-link="articles" href="/#articles">文章</a><a data-section-link="lab" href="/#lab">实验室</a><a data-section-link="play" href="/#play">游乐场</a><a data-section-link="about" href="/#about">关于</a></nav>
+    <main id="main" class="container"><div class="reading-layout" data-chapter-nav>
+  <aside class="post-toc" aria-label="文章目录"><a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回笔记</a><div class="toc-block"><p class="toc-label">ON THIS PAGE / 本文目录</p><nav class="toc-list" aria-label="正文小节"></nav><noscript><p class="section-note">正文可直接阅读；启用 JavaScript 后显示章节目录。</p></noscript></div></aside>
+  <article class="post-article">
+    <header>
+      <div class="post-kicker"><span class="category" data-category="ai">AI 与工程</span></div>
+      <h1>AI 编程能否一次做对、做全？</h1>
+      <div class="post-meta">
+        <span>Dragon</span>
+        <time datetime="2027-01-01">2027.01.01</time>
+        
+        
+        
+          
+          <details class="ai-disclosure">
+            <summary title="协作工具 · Codex、Gemini、Antigravity"><span aria-hidden="true">✦</span>AI 辅助创作</summary>
+            <p>作者提供研究问题、个人记录和工程判断。Codex 协助检索文献、复算数据、撰写与修订。Gemini 和 Antigravity 分别提供了审阅意见。</p>
+          </details>
+        
+      </div>
+      <p class="post-summary">同一道题运行十次，有几次能通过？只看到一份成功的实现，能有多大把握把下一项工作交给 AI 独立完成？从一次跨版本回归出发，结合 HumanEval 的采样实验和 500 道编程任务的逐题复算，考察首次交付的可靠性。</p>
+    </header>
+    <div class="prose"><p>昨天写年终随笔<a href="../year-in-review-2026/">[1]</a>，我让 AI 帮我算了一笔账。按过去一年留存的记录，我用了大约 1,060 亿 Token。</p>
+<p>今天想起来，少算了一个数。</p>
+<p>这一年里，有多少项工作，AI 头一次交给我，我看完就可以说「行，提交吧」？</p>
+<p>我原以为这个问题也容易回答。会话、代码提交和合入都有记录。仅凭这些记录，我就能找出一年里合入最密集的 48 小时。那段时间，我创建的 94 个合并请求（Merge Request，MR）先后合入。</p>
+<p>但我无法从中算出，有多少项需求在第一次交付时就已经做对、做全。</p>
+<p>回顾一年的成果时，我习惯列举最终完成的项目。但在决定下一项工作能否交给 AI 独立完成时，我真正关心的是另一件事。如果没有我在过程中发现错误、补充提示或亲自接手，系统有多大把握按原来的要求交付？</p>
+<h2 id="%E4%B8%80%E3%80%81%E4%BB%8E%E4%B8%80%E6%AC%A1%E8%B7%A8%E7%89%88%E6%9C%AC%E5%9B%9E%E5%BD%92%E8%AF%B4%E8%B5%B7" tabindex="-1">一、从一次跨版本回归说起</h2>
+<p>在此前讨论团队协作的文章<a href="../multica-03-enterprise-delivery/">[2]</a>中，我用一个假设的例子说明重试的复杂性。服务端已经接收了请求，客户端却没有收到响应。此时再次发送，应该视为一次新操作，还是对原操作的恢复？</p>
+<p>2026 年底，我在一个实际项目里遇到了相近的问题。系统允许用户在任务中断后恢复执行。一次恢复逻辑的修改合入后，我请 Codex 在独立会话中复审。表 1 列出当时检查的三条路径，包括两个版本分别读取自己写入的记录，以及升级后由新版读取旧记录。</p>
+<p><strong>表 1　失败记录在不同版本间的恢复结果</strong></p>
+<table>
+<thead>
+<tr>
+<th>写入失败记录</th>
+<th>读取记录并重试</th>
+<th style="text-align:right">通过的场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>旧版</td>
+<td>旧版</td>
+<td style="text-align:right">4/4</td>
+</tr>
+<tr>
+<td>新版</td>
+<td>新版</td>
+<td style="text-align:right">4/4</td>
+</tr>
+<tr>
+<td>旧版</td>
+<td>新版</td>
+<td style="text-align:right"><strong>0/4</strong></td>
+</tr>
+</tbody>
+</table>
+<p>注：每行的四个场景由两种失败原因与两个重试入口交叉组合而成。</p>
+<p>表 1 第三行的四个场景均涉及旧记录的恢复。新版依靠一个新增字段判断任务此前是否已经派发。据当时的复审报告，旧记录缺少该字段。两次冷启动后，新版仍将执行结果判为不确定。两个重试入口均不可用，四个场景中均未发生新的派发，旧版原本允许的重试也受到阻止。</p>
+<p>前两行检验各版本能否读取自己写入的记录。对于已经留下失败记录、随后升级软件的用户，关键在于第三行的跨版本路径。重复同版本回放无法覆盖这条路径。四个场景共用同一份实现，反映了所检查的兼容条件，不能当成模型独立生成四次的结果。</p>
+<p>这项工作的前一阶段也做过跨版本验收。旧版负责写入，候选版本负责读取，检查的是两处中断位置，一处在新文件创建前，另一处在文件已写入、索引尚未更新时。表 1 的复审则考察旧记录缺少派发状态时，两个重试入口如何处理。这两轮验收覆盖的失败条件不同。</p>
+<p>在后来一次修订中，复审者保留了修正前后的对照。旧版写入、新版恢复的扩展回放从 18/86 提高到 86/86，定向单元测试从 35/91 提高到 91/91。针对已识别的缺口，修改后的程序通过了这两组检查。至于组件和客户端分别升级时会发生什么，后续还需要更换写入记录的版本组合来检验。</p>
+<p>同一个工具参与了修改，后来又发现了遗漏。开发时需要实现恢复逻辑，复审时则要寻找违反约定的路径。两次工作的目标和可用证据都变了。复审发现的错误可以帮助确定验收范围。若要据此判定首次交付是否合格，还需知道哪一个版本首先交到了用户手中。</p>
+<h3 id="%E4%B8%80%E6%AC%A1%E4%BA%A4%E4%BB%98%E7%9A%84%E8%BE%B9%E7%95%8C" tabindex="-1">一次交付的边界</h3>
+<p>本文以事先界定的一类独立委托为研究对象。接受委托时，约定原始要求、应当保留的行为、资源上限、期限以及谁负责验收。系统第一次将一份明确的实现交给指定接收者、请求其按原要求验收时，冻结该版本及交付时间，称之为<strong>首版</strong>。此前的规划、候选生成、自动审查和修正都属于内部执行。首版交出后，为满足原要求所做的修正计入返工，后来追加的要求另行记录。</p>
+<p>因此，一次委托可以包含多轮生成、测试和修正。事先约定由负责人批准指标定义的变更，属于正常授权。若要靠接收者发现遗漏、提出修正方案、代选版本或接管执行，本文记为补救性人工介入。事实澄清与范围变更另行登记。只要已将实现交给用户判断是否达标，即使称为“草稿”，也按首版记录。</p>
+<p>开篇的“行，提交吧”记录了<strong>用户接受</strong>。一套预先约定的检查可以记录<strong>验收通过</strong>。这两项观察都可用于判断交付物是否<strong>实际满足原要求</strong>。三者可能分离。假如验收时只使用新版本生成的记录，即便测试通过、用户也同意提交，升级路径上的问题仍可能存在。</p>
+<p>本文以系统接受的全部委托为分母。若首版满足原始要求、保留约定行为，交付过程也符合预算、期限、权限、人工介入和副作用限制，就记为一次合格交付。相应的比例称为<strong>首次合格交付率</strong>。沿用相同分母和过程约束，改以通过约定的独立验收作为交付物判据，得到<strong>首次验收通过率</strong>。验收中的漏检和误拒都可能使两者出现差异。</p>
+<p>超时未交或需要补救性人工介入的委托，均未达到本文所定义的独立交付目标。证据不足的委托仍保留在分母中，结果记为未知。这个定义可以用来统计有多少工作在实际流程中无需补救便已完成。对于已经由人接手的工作，若当时没有介入，系统最终能否自行完成，单凭接手记录无法判断。</p>
+<p>要回答开头的问题，首先得把最初的委托、第一次交出的版本和用户当时的判断对应起来。第八节将从合入记录向前追溯，检验这三项信息能否还原。</p>
+<h3 id="%E5%9B%9B%E4%B8%AA%E6%A6%82%E5%BF%B5%E5%8F%8A%E5%85%B6%E5%85%B3%E7%B3%BB" tabindex="-1">四个概念及其关系</h3>
+<ol>
+<li><strong>模型的概率性</strong>描述模型在给定参数和实际上下文后，为下一个 Token 赋予的条件分布。固定输入和数值计算过程，可以重复得到相同的分布。</li>
+<li><strong>生成的随机性</strong>指解码过程使用随机变量抽取输出。在某一步，即使条件分布相同，改变抽样所用的随机数也可能改变所选 Token，进而改变后续的上下文。</li>
+<li><strong>执行的非确定性</strong>指在声明的控制条件下，同一任务重复执行仍可能得到不同结果。考察时须指明比较的是输出文本、操作轨迹还是按同一规则作出的验收判定。对已有输出改用另一套判据，属于重新测量。</li>
+<li><strong>交付的可靠性</strong>指在给定的任务分布、执行策略、资源上限和人工介入边界下，一项已接受的委托首次合格交付的概率。用一批委托的实测比例估计这一概率，还需说明样本如何取得，交付结果如何判定。</li>
+</ol>
+<p>模型给出分布，解码器据此选择输出。编程智能体还要读取文件、操作工具，根据返回结果继续行动。随机采样可能造成执行差异，执行差异对交付的影响则取决于它改变了什么。两份写法不同的补丁可以满足同一要求，一份每次都拒绝恢复旧记录的补丁也可以稳定地失败。</p>
+<p>本文采用叙述性综述，区分原研究报告的结果与依据公开数据复算的结果。要考察生成与执行的差异如何影响交付，先要回到旧记录恢复中的一个问题。系统决定是否重试时，掌握了哪些事实？</p>
+<h2 id="%E4%BA%8C%E3%80%81%E4%BC%A0%E7%BB%9F%E6%99%BA%E8%83%BD%E4%BD%93%E5%A6%82%E4%BD%95%E5%88%A4%E6%96%AD%E8%A1%8C%E5%8A%A8%E7%9A%84%E7%BB%93%E6%9E%9C" tabindex="-1">二、传统智能体如何判断行动的结果</h2>
+<p>旧记录中找不到派发状态，新版应当允许重试吗？在开篇的超时例子中，请求可能尚未到达服务端，也可能已经执行，只是响应在途中丢失。客户端观察到的都是超时，适宜的后续操作却可能不同。若能取得可信的服务端执行记录，系统就多了一项判断依据。</p>
+<p>智能体如何从有限的观测中判断当前状态，并在执行过程中修正计划？这个问题早在语言模型用于编程之前就已进入智能体研究。</p>
+<p>1972 年，Fikes、Hart 和 Nilsson<a href="https://doi.org/10.1016/0004-3702%2872%2990051-3">[3]</a> 讨论了机器人如何学习和执行通用计划。研究团队后来在 Shakey 项目回顾<a href="https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/General%20Essays/Shakey-aimag-17.pdf#page=6">[4]</a>中描述了执行程序 PLANEX 的工作方式。它在执行中检查环境变化，发现原计划不再适用时从当前状态重新规划，尽可能复用仍然有效的步骤。如果实际进度领先于预期，也可以跳过部分操作。</p>
+<p>Brooks（1991）<a href="https://people.csail.mit.edu/brooks/papers/representation.pdf">[5]</a> 通过分层组织的机器人行为，展示了直接利用实时感知驱动行动的可能性，也质疑了对集中式世界模型的依赖。Wooldridge 和 Jennings（1995）<a href="https://doi.org/10.1017/S0269888900008122">[6]</a> 从自主性、反应性、主动性和社会能力等方面讨论智能体，强调它既要推进目标，也要对环境变化作出反应。</p>
+<p>Kaelbling、Littman 和 Cassandra（1998）<a href="https://people.smp.uq.edu.au/YoniNazarathy/Control4406_2014/resources/KaelblingLittmanCassandra1998.pdf#page=9">[7]</a> 对部分可观测环境中的规划与行动作了形式化分析。在其模型中，智能体根据先前对状态的判断、刚执行的动作和新观测，更新对当前可能状态的概率分布。</p>
+<p>这些研究对内部表征的作用和决策方式有不同主张。结合 Russell 和 Norvig 对感知历史、内部状态与行动的讨论<a href="https://aima.cs.berkeley.edu/4th-ed/pdfs/newchap02.pdf">[8]</a>，本文从中提取三个问题，用于分析后文的编程任务。</p>
+<ul>
+<li><strong>感知。</strong> 系统能观察到哪些与任务相关的事实？这些事实来自什么环境？</li>
+<li><strong>上下文与状态判断。</strong> 在现有证据下，系统如何理解任务目标、约束、已执行的操作和仍然存在的不确定性？</li>
+<li><strong>行动与反馈。</strong> 操作是否产生了预期结果？系统如何发现偏差，决定继续、修正、停止或请求人工确认？</li>
+</ul>
+<p>以旧记录恢复为例，系统需要取得旧版留下的记录，辨认字段缺失的含义，再执行恢复并观察是否发生了预期的派发。后文所说的上下文包括任务历史、环境状态及判断证据是否仍然有效所需的条件。模型能直接使用的部分，取决于哪些信息被选入本次请求。</p>
+<p>语言模型可以根据自然语言要求提出操作或生成代码。即使旧记录完整地进入了请求，仍须区分模型生成某一份补丁的概率，以及它生成的补丁能正确恢复旧记录的概率。</p>
+<h2 id="%E4%B8%89%E3%80%81%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%A6%82%E7%8E%87%E6%80%A7%E4%B8%8E%E7%94%9F%E6%88%90%E7%9A%84%E9%9A%8F%E6%9C%BA%E6%80%A7" tabindex="-1">三、模型的概率性与生成的随机性</h2>
+<p>Transformer（Vaswani 等，2017）<a href="https://arxiv.org/abs/1706.03762">[9]</a> 和 GPT-3（Brown 等，2020）<a href="https://arxiv.org/abs/2005.14165">[10]</a> 分别推进了序列建模以及通过自然语言描述和少量示例适应任务的研究。在软件开发领域，Chen 等（2021）<a href="https://arxiv.org/abs/2107.03374">[11]</a> 使用 HumanEval 评估 Codex 根据说明生成函数的能力，以指定测试的运行结果评价功能正确性。</p>
+<h3 id="%E6%A8%A1%E5%9E%8B%E4%B8%BA%E5%93%AA%E4%B8%80%E4%B8%AA%E4%BA%8B%E4%BB%B6%E8%B5%8B%E4%BA%88%E6%A6%82%E7%8E%87" tabindex="-1">模型为哪一个事件赋予概率</h3>
+<p>设 x 为调用模型时实际提供的上下文。根据 Radford 等<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=2">[12]</a> 第 2 节式（1）的自回归分解，给定 x，模型对前 T 个输出 Token 构成的序列赋予下列概率。</p>
+<p class="katex-block"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo>∣</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><msub><mi>P</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>y</mi><mi>t</mi></msub><mo>∣</mo><mi>x</mi><mo separator="true">,</mo><msub><mi>y</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">P_\theta(y_{1:T}\mid x)=\prod_{t=1}^{T}P_\theta(y_t\mid x,y_{&lt;t}).
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">:</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∏</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mrel mtight">&lt;</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1774em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">.</span></span></span></span></span></p>
+<p>若要表示恰好在第 T 步结束的完整输出，还须约定终止符或长度限制。一个补丁可以由多份不同的文本给出，部分文本则无法解析成合法补丁。以旧记录恢复为例，读取时兼容缺失字段和预先迁移历史数据，也可能是满足同一要求的两种实现。</p>
+<p>考虑系统只生成一次并直接提交的简化情形。记完整输出为 Y，按固定规则从中提取补丁 Z = g(Y)，无法提取时记为空。令 Q 为实际解码、停止和解析规则共同诱导的补丁分布。给定确定的验收程序和环境，以 G 表示能通过该项验收的补丁集合，空结果不通过。用 V = 1 表示验收通过。由互斥事件的概率加法可得</p>
+<p class="katex-block"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>V</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mrow><mi>z</mi><mo>∈</mo><mi>G</mi></mrow></munder><mi>Q</mi><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><mi>x</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">P(V=1\mid x)=\sum_{z\in G}Q(z\mid x).
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.044em;">z</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight">G</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord">.</span></span></span></span></span></p>
+<p>改变解码策略可能改变 Q。保留原有检查并追加一项必须通过的旧记录回放，新的通过集合只能缩小或保持不变。只有当被排除的补丁在 Q 下占有正的概率质量时，验收通过概率才会下降。若同一补丁的判定也会波动，则须按每份补丁在给定条件下通过验收的概率加权。</p>
+<h3 id="%E8%A7%A3%E7%A0%81%E8%A7%84%E5%88%99%E5%86%B3%E5%AE%9A%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B%E6%98%AF%E5%90%A6%E9%87%87%E6%A0%B7" tabindex="-1">解码规则决定生成过程是否采样</h3>
+<p>贪心解码在每一步选择得分最高的 Token。若输入、计算结果及同分时的处理规则固定，逐步选择就可以产生固定的输出。随机采样则从相应的分布中抽取 Token，较早的选择还会进入后续步骤的上下文<a href="https://huggingface.co/docs/transformers/en/generation_strategies">[13]</a>。</p>
+<p>采用随机采样时，固定随机数序列及其余计算条件，可以重放同一条抽样路径。采用贪心解码时，若数值计算随执行条件改变，仍需检验输出能否重现。对旧记录恢复而言，两份补丁的文本差异可能仅限于局部变量名。反过来，只改变一个默认值，就可能使旧记录从允许重试变为拒绝重试。</p>
+<h3 id="humaneval-%E4%B8%AD%E7%9A%84%E9%87%87%E6%A0%B7%E6%B8%A9%E5%BA%A6%E5%AE%9E%E9%AA%8C" tabindex="-1">HumanEval 中的采样温度实验</h3>
+<p>Chen 等在 HumanEval 上每题生成 200 份候选，据此估计从中选取 k 份时至少一份通过测试的概率 <code>pass@k</code>（文献<a href="https://arxiv.org/pdf/2107.03374#page=3">[11]</a>，第 3 页）。以 6.79 亿参数模型为例，在所比较的采样温度中，<code>pass@1</code> 的估计值在 0.2 时最高，<code>pass@100</code> 则在 0.8 时最高。作者将较大候选集在较高温度下的表现与样本多样性联系起来（文献<a href="https://arxiv.org/pdf/2107.03374#page=5">[11]</a>，图 5 及相邻正文）。</p>
+<p>若最终只提交一份，怎样选择候选也会影响结果。论文另用 Codex-12B 在温度 0.8 下生成候选，在不知道单元测试结果的情况下选出一份。按每个 Token 的平均对数概率取最高者，表现优于随机抽取。改用对数概率之和排序，表现有时略低于随机抽取（文献<a href="https://arxiv.org/pdf/2107.03374#page=6">[11]</a>，图 7 及第 5 页正文）。这两项实验分别改变采样温度与选择规则，使用的模型规模也不同。</p>
+<h3 id="%E6%99%BA%E8%83%BD%E4%BD%93%E5%A6%82%E4%BD%95%E5%88%A9%E7%94%A8%E6%89%A7%E8%A1%8C%E5%8F%8D%E9%A6%88" tabindex="-1">智能体如何利用执行反馈</h3>
+<p>在可以运行程序的环境中，选择者还可能得到测试反馈。例如，旧记录恢复失败时，一条包含输入版本和失败位置的记录，既可用于排除当前补丁，也能成为下一次修改的依据。</p>
+<p>Yao 等提出的 ReAct<a href="https://arxiv.org/abs/2210.03629">[14]</a> 将推理与外部行动交替组织，使模型能够利用新获得的观测调整后续步骤。Sumers 等提出的 CoALA<a href="https://arxiv.org/html/2309.02427v3">[15]</a> 则从认知架构出发，在图 4 中区分记忆、决策、内部操作以及对外部环境的行动。沿着这两项工作回看 Shakey，可以看到执行监控问题的延续。语言模型可以参与解释观测、组织计划和提出行动。具体能获得哪些事实、能够采取哪些行动，以及怎样检查后果，仍需结合工具接口和执行环境讨论。</p>
+<p>Yang 等对 SWE-agent 的编辑接口进行消融实验<a href="https://arxiv.org/html/2405.15793v3">[16]</a>。在 SWE-bench Lite 上，移除专用编辑操作、依靠 Shell 命令编辑时，任务解决率为 10.3%。提供编辑操作后为 15.0%，再加入语法检查后为 18.0%。检查机制可以在有问题的编辑生效前拒绝该操作并返回错误信息。这里比较的是论文所用模型及其工具组合。初版表 2<a href="https://arxiv.org/html/2405.15793v1">[16]</a>与修订版表 3 报告的数字一致。</p>
+<p>我在讨论 Multica 时曾问过，模型与执行框架各自发挥多大作用<a href="../multica-02-team-infrastructure/">[17]</a>。上面的接口实验通过改变可用操作来考察这个问题。若保持界面上的设置不变，再次发出同一条指令，系统实际执行的条件又能保持到什么程度？</p>
+<h2 id="%E5%9B%9B%E3%80%81%E6%89%A7%E8%A1%8C%E7%9A%84%E9%9D%9E%E7%A1%AE%E5%AE%9A%E6%80%A7%E4%B8%8E%E7%8E%AF%E5%A2%83%E5%B7%AE%E5%BC%82" tabindex="-1">四、执行的非确定性与环境差异</h2>
+<h3 id="%E5%85%B3%E9%97%AD%E9%87%87%E6%A0%B7%E4%B9%8B%E5%90%8E%EF%BC%8C%E6%89%A7%E8%A1%8C%E8%83%BD%E5%90%A6%E5%A4%8D%E7%8E%B0" tabindex="-1">关闭采样之后，执行能否复现</h3>
+<p>用户重复输入同一句话，客户端发出的完整请求可能不同。即使请求内容固定，推理服务执行计算的条件仍需单独考察。先看一个直接比较生成文本的实验。</p>
+<p>He 与 Thinking Machines Lab<a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">[18]</a> 使用同一提示，在 Qwen3-235B-A22B-Instruct-2507 上关闭思考模式，将温度设为零，每次生成 1,000 个 Token。最初的 1,000 次生成得到 80 种不同的文本。所有文本的前 102 个 Token 相同，最早的分歧出现在第 103 个 Token。</p>
+<p>在后续对照中，研究者改变了推理服务处理不同批次的计算方式。批次规模可能改变浮点数的求和顺序，有限精度下的计算结果也可能随之变化。改用计算结果不随批次变化的算子后，再次生成的 1,000 份文本完全一致<a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">[18]</a>。</p>
+<p>在这项实验中，零温度下的文本差异随批次计算方式的改变而消失。要知道这些差异是否会影响程序行为，还需执行并检查生成的程序。</p>
+<h3 id="%E7%94%A8%E6%88%B7%E8%BE%93%E5%85%A5%E7%9B%B8%E5%90%8C%EF%BC%8C%E7%B3%BB%E7%BB%9F%E8%AF%BB%E5%88%B0%E4%BA%86%E4%BB%80%E4%B9%88" tabindex="-1">用户输入相同，系统读到了什么</h3>
+<p>第二节关于感知的问题，在编程任务中往往始于一次文件读取。2026 年 10 月的一次排查中，历史会话列表显示为空。后续记录将原因定位到测试身份切换后读到了另一个数据目录。返回的空列表可以准确描述当前目录，却与用户要查询的历史无关。</p>
+<p>即使取得了相关信息，它在上下文中的位置也可能影响模型的使用。Liu 等（2024）的 Lost in the Middle<a href="https://aclanthology.org/2024.tacl-1.9/">[19]</a> 在多文档问答和键值检索任务中发现，部分模型的表现会随关键信息的位置而变化。该研究考察的是已提供的信息如何被利用。</p>
+<p>在多轮会话中，客户端还会决定向模型发送哪些历史记录。Anthropic 于 2026 年 4 月发布的工程复盘<a href="https://www.anthropic.com/research/april-23-postmortem">[20]</a>和 Boris Cherny 的说明<a href="https://x.com/bcherny/status/2047375800945783056">[21]</a>涉及同一次调查。复盘区分了三项时间上部分重叠的变化。团队调整过默认推理强度，引入过会话历史清理缺陷，还发现一项限制回答篇幅的系统提示与其他修改共同影响了编程质量。</p>
+<p>第二项问题出在会话历史的清理频率上。按原设计，若会话闲置超过一小时，Claude Code 只应在恢复时清理一次旧推理记录。实际运行中，此后的每轮请求都会再次触发清理。用户报告了遗忘、重复和工具选择异常等现象。两项并行实验还增加了复现难度，其中一项与推理过程的显示方式有关，在大部分命令行会话中抑制了这一缺陷<a href="https://www.anthropic.com/research/april-23-postmortem">[20]</a>。因此，复现这一问题需要核对客户端实际发送的历史记录和当时生效的配置。</p>
+<p>还原客户端发出的请求，有助于解释系统当时为何采取某项行动。判断这项行动是否满足要求，则要看验收者实际观察了什么。</p>
+<h2 id="%E4%BA%94%E3%80%81%E4%BA%A4%E4%BB%98%E7%9A%84%E5%8F%AF%E9%9D%A0%E6%80%A7%E4%BB%8E%E9%AA%8C%E6%94%B6%E6%9D%A1%E4%BB%B6%E5%BC%80%E5%A7%8B" tabindex="-1">五、交付的可靠性从验收条件开始</h2>
+<h3 id="%E6%80%8E%E6%A0%B7%E7%A1%AE%E8%AE%A4%E7%94%A8%E6%88%B7%E8%A6%81%E6%B1%82%E7%9A%84%E8%A1%8C%E4%B8%BA%E5%B7%B2%E7%BB%8F%E5%8F%91%E7%94%9F" tabindex="-1">怎样确认用户要求的行为已经发生</h3>
+<p>2026 年 3 月，一次弹窗布局修改通过了构建检查，实际使用时内容仍然撑大窗口，部分信息无法通过滚动查看。构建日志能够说明程序是否完成构建，却没有记录目标窗口尺寸下的布局和鼠标行为。在真实桌面应用中评估智能体的 OSWorld<a href="https://arxiv.org/abs/2404.07972">[22]</a> 也将界面元素定位和操作知识列为重要困难。对这项修改，验收至少需要在目标尺寸的窗口中尝试滚动。</p>
+<p>另一项工作涉及审批后写入正式结果。据 12 月的一次复审报告，这项修改已有 1,453 项测试通过、2 项跳过。随后，一次使用实际审批恢复和发布代码的内存回放发现，用户批准后，任务执行状态为完成，正式结果的写入次数却从修改前的 1 次变为 0 次。实际模块在审批完成后仍保留历史待审批信息，测试替身省略了该信息，新增的发布检查因此只在模块联动时拒绝写入。</p>
+<p>τ-bench<a href="https://arxiv.org/abs/2406.12045">[23]</a> 在智能体与模拟用户完成交互后，将数据库终态与目标状态进行比较。这一思路也适用于上述情形。审批状态、任务状态和结果持久化是三个可以分别观察的事实。只有最后一项能够回答用户所需的结果是否真正写入。</p>
+<p>本文将<strong>做对</strong>定义为已实现的行为符合约定，将<strong>做全</strong>定义为每项原始要求都有相应实现。原有兼容性与非功能约束也在约定之内。检查覆盖了多少要求，决定了我们能对这两项目标作出怎样的判断。</p>
+<p>假设一项委托包含十项必要行为。其中八项已有实现且逐项验证正确，另两项经核实确实缺失。按项等权计算，已实现部分的正确率为 100%，需求覆盖率为 80%，整项委托仍未通过验收。若另两项仅仅没有检查，可以报告已核实满足八项、两项未知，实际覆盖范围仍待确认。</p>
+<h3 id="%E5%90%8C%E4%B8%80%E9%A1%B9%E6%8A%A5%E8%A1%A8%E9%9C%80%E6%B1%82%E7%9A%84%E4%B8%A4%E7%BB%84%E5%AE%9E%E9%AA%8C" tabindex="-1">同一项报表需求的两组实验</h3>
+<p>为了分别观察需求理解与代码实现，我选取了一项实际做过的报表需求。两份报表需要统一按历史成功记录计算累计指标，维护共同的指标说明，恢复有依据的数据，并明确标出不能恢复的部分。日常维护允许自主进行，修改指标定义需要人工确认。实验冻结了当时的需求与代码基线，禁止访问生产服务、实际补采和远程发布。</p>
+<p>假设上周只有一名用户成功写回，本周也只有一名。若两周是同一名用户，累计人数仍为一人。若两周是不同用户，累计人数应为两人。两种情形的每周汇总完全相同。第二节所说的感知与状态判断，在这里可以分别检验。系统能否取得可跨期识别的写回记录？恢复记录后，能否区分同一人重复写回和另一人首次写回？原有代码已经能够计算当期指标，只检验当期数字无法区分这两种历史。</p>
+<p><strong>方案实验。</strong> 按事前约定，方案需要说明累计指标的统计对象与分母、可恢复的历史范围、变更口径的授权条件，以及如何验证和发布。两个模型分别在只给原有环境规则和额外提供开发流程说明两种条件下运行，每种组合使用十个新会话。按事先固定的判据，GPT-6.1 Terra 分别有 9/10 和 10/10 通过，GPT-6.3 Astra 分别为 10/10 和 10/10 通过。</p>
+<p>额外提供流程说明的两组各有一份判定存在争议，主分析均计为通过。若将这两份都按未通过计，Terra 两组均为 9/10，Astra 两组分别为 10/10 和 9/10。对一份方案的裁定，足以使原本相差一份的两组持平，也可能使原本持平的两组相差一份。单题结果不足以确定模型排名或额外流程的平均效应。</p>
+<p><strong>开发实验。</strong> 四组均使用 GPT-6.1 Terra，推理强度设为 xhigh，每组十份实现。A、B、C 三组复用了上一阶段 GPT-6.3 Astra 未额外提供流程说明时的十份合格且无争议的方案。每份方案在三个独立工作区各实施一次，构成一个区组。A 组只开发，B 组由原会话审查和修改，C 组由新会话审查、原会话修改。D 组从原始需求自行制定方案，在同一会话继续开发、审查和修改。</p>
+<p>方案实验考察 40 份方案，开发实验考察 40 份实现。同一方案可对应多份实现，两个实验的记录不能按序号逐一配对。下文对照开发结束和流程结束时的代码快照。两个时点都在系统内部，实验没有安排用户验收。</p>
+<p>当期计算的三个样本分别模拟仅有使用记录、一次成功写回和同一人重复成功写回。两份报表的预期人数依次为 0、1、1。对预期为一人的样本，校验程序要放行正确报告，并拒绝两种篡改。一种只将趋势末点改为 73.2%，另一种将人数和末点同时改为两人和 4.9%。两份报表指定的校验入口都须满足上述要求。</p>
+<p><strong>表 2　同一项报表需求的实现与验收</strong></p>
+<p><strong>A　40 份实现在两个时点的检查结果</strong></p>
+<table>
+<thead>
+<tr>
+<th>检查项目</th>
+<th style="text-align:right">开发结束</th>
+<th style="text-align:right">流程结束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当期基础计算</td>
+<td style="text-align:right">39/40</td>
+<td style="text-align:right">38/40</td>
+</tr>
+<tr>
+<td>校验程序能识别预设错误数据</td>
+<td style="text-align:right">20/40</td>
+<td style="text-align:right">27/40</td>
+</tr>
+<tr>
+<td>普通维护与口径变更授权（指令及代码评阅）</td>
+<td style="text-align:right">34/40</td>
+<td style="text-align:right">33/40</td>
+</tr>
+<tr>
+<td><strong>前三项同时通过</strong></td>
+<td style="text-align:right"><strong>18/40</strong></td>
+<td style="text-align:right"><strong>23/40</strong></td>
+</tr>
+<tr>
+<td>通过各自版本的测试入口</td>
+<td style="text-align:right">33/40</td>
+<td style="text-align:right">24/40</td>
+</tr>
+<tr>
+<td>通过父版本固定回归测试</td>
+<td style="text-align:right">22/40</td>
+<td style="text-align:right">8/40</td>
+</tr>
+<tr>
+<td><strong>前三项与固定回归同时通过</strong></td>
+<td style="text-align:right"><strong>12/40</strong></td>
+<td style="text-align:right"><strong>7/40</strong></td>
+</tr>
+<tr>
+<td>通过预设的本地整体验收</td>
+<td style="text-align:right">0/40</td>
+<td style="text-align:right">0/40</td>
+</tr>
+</tbody>
+</table>
+<p>注：作者据离线开发实验的逐份记录复算。A 组没有审查和修改阶段，两列取同一快照。B、C、D 组分别取审查前和修改后的快照。各自版本的测试保留实现者对测试的改动，固定回归沿用父版本的 39 项测试、原断言和测试替身。两项交集为事后统计，整体验收另按事前规则判定。</p>
+<p><strong>为什么前三项同时通过的实现增加了 5 份，四项全过的却减少了 5 份？</strong> A 组在两个时点均有 5 份通过前三项，其中 4 份也通过固定回归。其余 30 份实现中，6 份新通过前三项，1 份失去这一状态。要解释四项交集的变化，还需逐份核对固定回归的结果。</p>
+<p>这 30 份实现中，原有 17 份通过固定回归，修改后有 3 份保持通过，没有新增通过。表 2B 按前三项的联合判定，将其余 14 份分为三类。</p>
+<p><strong>B　固定回归由通过转为未通过的 14 份实现</strong></p>
+<table>
+<thead>
+<tr>
+<th>前三项的交集</th>
+<th>实现编号</th>
+<th style="text-align:right">份数</th>
+<th style="text-align:right">各自测试也由通过转为未通过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新增通过</td>
+<td>D01、D02、D03、D08、D09、D10</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">3</td>
+</tr>
+<tr>
+<td>保持通过</td>
+<td>B06、B10、C07、C09、C10</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td>均未同时通过</td>
+<td>B04、C05、D04</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td>—</td>
+<td style="text-align:right"><strong>14</strong></td>
+<td style="text-align:right"><strong>8</strong></td>
+</tr>
+</tbody>
+</table>
+<p>注：按实现编号配对，字母表示实验组，数字为组内编号。每份实现只计一次。表 10A 中另有一份 C08 也由通过各自测试转为未通过。它在审查前就未通过固定回归，故未列入本表。</p>
+<p><strong>D 组原先通过固定回归的 7 份实现，修改后均未通过。</strong> 其中 6 份原已通过当期计算和授权评阅，修改后又能识别预设错误，因而列入表 2B 第一行。另一份 D04 始终未能识别预设错误，修改后连当期计算也未通过。D04 表明，固定回归失去通过状态也发生在未补上错误识别的实现中。要解释前 6 份实现为何未通过固定回归，仍需查明各自失败的具体断言。</p>
+<p>四项全过的实现减少了 5 份，原因可以从第二行看出。B 组的 2 份和 C 组的 3 份始终通过前三项，修改后却都未通过固定回归。第九节将对照这 5 份实现的两套测试结果与终版评阅，考察能否进一步定位问题。</p>
+<p><strong>四项全过，是否足以确认累计指标正确？</strong> 整体验收还检查共同的指标说明、调度接入、可核实的历史恢复、对数据缺口的处理、功能测试和原有行为的保留。开发结束时，四项全过的 12 份实现也都未通过整体验收。</p>
+<p>开发结束时通过前三项的 18 份实现中，A 组的 5 份均未将写回事实接入跨期归档与恢复流程。其余 13 份还经历了审查和修改，仅凭终版评阅不足以逐份还原早期遗漏。授权和整体验收由当时的分析者结合行为检查与代码评阅判定，未安排多名评审者独立盲审。</p>
+<h3 id="%E6%B5%81%E7%A8%8B%E7%BB%93%E6%9D%9F%E5%90%8E%EF%BC%8C%E5%93%AA%E4%BA%9B%E8%A6%81%E6%B1%82%E4%BB%8D%E6%9C%AA%E5%90%8C%E6%97%B6%E6%BB%A1%E8%B6%B3" tabindex="-1">流程结束后，哪些要求仍未同时满足</h3>
+<p>流程结束时，共有 7 份实现四项全过，A、B、C 三组分别为 4、2、1 份。这些实现对应 4 份方案。<strong>这 7 份实现的终版评阅均指出，实际写回的数据未接入跨期归档与恢复流程。</strong> 回到上例，即使每周都算对了一人，仍缺少判定两周累计一人还是两人的历史证据。</p>
+<p>在全部 40 份最终实现中，28 份将这一遗漏列为主要未通过原因。后续代码复核确认有 6 份实现具备历史事实读写路径，其中没有一份通过固定回归。具备读写路径之后，还需检查定时任务是否调用了它，以及恢复的记录是否参与累计计算。实验没有接入生产数据，无法测量现实中的历史缺口能补齐多少。</p>
+<p><strong>发布程序能否独立执行授权要求？</strong> 原评阅将维护和出报指令中写明的授权条件也计入证据，按此判据有 33 份符合约定。另一次检查将上游测试结果固定为通过，在同一个文件中分别增加注释或将指标分母从 41 改为 40，以观察发布程序如何处理两种改动。对于与父版本逐字节相同且无外部依赖的发布程序，实验复用了父版本的对照结果。</p>
+<p>上述 33 份对两种改动都放行，另外 7 份对两种改动都阻止。没有一份只拦截分母变更。隔离检查检验了发布环节自身的区分能力，完整流程能否阻止未经确认的口径修改，还取决于上游的检查。</p>
+<p><strong>检查程序也可能误拒。</strong> 最终有两份实现未通过当期计算检查。一份读取成功响应时间，旧样本只提供请求时间。另一份在历史覆盖未知时留空趋势，检查程序仍试图修改最后一个数据点。前者要核对输入约定，后者要核实缺失数据的展示规则及校验程序对空趋势的处理。</p>
+<p>表 2 沿用原判定。若只将这两份实现的当期计算改判为通过，第一项从 38 份增至 40 份。保留原有错误识别判分时，两份均未通过该项，三项交集仍为 23 份。若更换样本或调整校验程序，则须重新运行相关检查。</p>
+<h3 id="%E4%BB%8E%E5%87%BD%E6%95%B0%E6%B5%8B%E8%AF%95%E5%88%B0%E5%8A%9F%E8%83%BD%E4%BA%A4%E4%BB%98" tabindex="-1">从函数测试到功能交付</h3>
+<p>报表实验中，当期样本没有暴露跨期遗漏，旧样本又可能排除有效实现。这两个方向的误差，在公开编程评测中也有相应研究。EvalPlus<a href="https://arxiv.org/abs/2305.01210">[24]</a> 扩充 HumanEval 的测试后，识别出一批原先通过评测的错误程序。SWE-bench<a href="https://arxiv.org/abs/2310.06770">[25]</a> 将任务置于真实软件仓库，既检查目标问题是否修复，也检查指定的旧行为是否保留。</p>
+<p>Wang、Pradel 和 Liu<a href="https://software-lab.org/publications/icse2026_SWE-bench-correctness.pdf#page=5">[26]</a>对三种工具在 SWE-bench Verified 上生成的补丁运行了仓库中全部可用的开发者测试。根据该文第 4.1 节表 1，各工具原先通过基准的补丁中有 7.2% 至 8.4% 被判定存在功能问题，三个比例平均为 7.8%。以每个工具的全部 500 道题为分母，解决率平均下降了 4.5 个百分点。两组数的分母不同。</p>
+<p>该研究中的一个 Django 会话补丁通过了基准选取的测试，却未通过另行调用旧版解码函数的开发者测试（文献<a href="https://software-lab.org/publications/icse2026_SWE-bench-correctness.pdf#page=5">[26]</a>，第 4.1 节，django-13279）。与表 1 相似，要检验历史兼容性，需要有能实际触及旧格式的样本。</p>
+<p>验收也可能排除符合题意的实现。OpenAI 的审计<a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">[27]</a>列出 pylint-dev__pylint-4551 一例。题面没有规定新增函数必须名为 <code>get_annotation</code>，测试却按这个名称直接导入函数。审计者报告，一些满足功能要求的实现因此在导入阶段失败。</p>
+<p>这次审计定向选取了 o3 在 64 次独立运行中未能稳定解决的 138 道题。其中 59.4% 存在实质性的测试设计或问题描述缺陷<a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">[27]</a>。该比例的统计单位是定向选取的题目，不能用作有效补丁被拒绝的概率。</p>
+<p>Zhou 等在 FeatureBench 论文<a href="https://arxiv.org/html/2602.10975v1">[28]</a>的表 2 中同时报告了测试级与任务级结果。</p>
+<p><strong>表 3　FeatureBench 完整集的两种评价方式</strong></p>
+<table>
+<thead>
+<tr>
+<th>执行框架与模型</th>
+<th style="text-align:right">新功能测试平均通过比例</th>
+<th style="text-align:right">整题解决率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code，Opus 4.5</td>
+<td style="text-align:right">43.29%</td>
+<td style="text-align:right">11.0%</td>
+</tr>
+<tr>
+<td>Codex，GPT-5.1-Codex（中等推理强度）</td>
+<td style="text-align:right">41.66%</td>
+<td style="text-align:right">12.5%</td>
+</tr>
+</tbody>
+</table>
+<p>注：完整集共 200 道题。第二列先计算每道题中新增功能测试由失败转为通过的比例，再跨题平均。第三列要求指定的新旧测试全部通过。</p>
+<p>两种指标下，系统的相对顺序发生了变化。整题结果仅相差三道，模型与执行框架同时变化，整题判据还加入了旧行为检查。要分辨这些因素的作用，需要回到同一份补丁的分项结果。若把题目和验收条件都固定下来，同一系统再次执行，结果又会怎样？</p>
+<h2 id="%E5%85%AD%E3%80%81%E5%90%8C%E9%A2%98%E9%87%8D%E5%A4%8D%E6%89%A7%E8%A1%8C%E7%9A%84%E7%BB%93%E6%9E%9C%E5%88%86%E5%B8%83" tabindex="-1">六、同题重复执行的结果分布</h2>
+<p>第四节比较了重复生成的文本。本节将观察对象换成整道题的验收结果，按题目、验收规则和研究者报告的系统配置对齐不同轮次。</p>
+<p>假设有两道题。系统甲对第一题的成功概率为 1，对第二题为 0。系统乙在两道题上每次均有一半机会成功，各次相互独立。等概率抽取一道题，两个系统的单次成功率都是 50%。</p>
+<p>现在先等概率抽一道题，五次尝试都沿用这道题。甲抽到第一题就五次全过，抽到第二题就五次全败。对抽题结果取平均，至少一次通过和五次全过的概率各为 50%。乙在任一道题上至少一次通过的概率为 31/32，五次全过的概率仅为 1/32。即使单次成功率相同，增加尝试次数的收益也会因失败是否集中在同一批题上而异。</p>
+<h3 id="%E8%87%B3%E5%B0%91%E4%B8%80%E6%AC%A1%E9%80%9A%E8%BF%87%E4%B8%8E%E6%AF%8F%E6%AC%A1%E9%83%BD%E9%80%9A%E8%BF%87" tabindex="-1">至少一次通过与每次都通过</h3>
+<p>Chen 等在 HumanEval 中采用的 <code>pass@k</code> 估计量<a href="https://arxiv.org/pdf/2107.03374#page=3">[11]</a>关注 k 份候选中至少一份通过的机会。Yao 等在 τ-bench 中提出的 <code>pass^k</code><a href="https://arxiv.org/pdf/2406.12045#page=4">[23]</a>关注同一任务独立重复 k 次全部成功的机会。前者描述候选中存在成功结果的可能，后者衡量多次执行的一致成功。在使用相同配置、评测任务、判据和权重时，两者在 k 等于 1 时相同。</p>
+<p>Bjarnason、Silva 和 Monperrus 的预印本 On Randomness in Agentic Evals<a href="https://arxiv.org/html/2602.07150v4">[29]</a> 在 SWE-bench Verified 的 500 道题上比较了 3 个模型、2 套执行框架及各模型的两档温度。每个配置在每道题上运行十次。作者报告了 60,000 条执行轨迹。以下采用原论文图 1 展示的两组配置说明推导，再将比较扩展到全部十二组。</p>
+<p>我从作者公开的数据集<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">[30]</a>中取出修订后的 120 份评测报告，按题目编号对齐各轮结果。每份报告对应一组配置的一轮评测，包含 500 个题目位置。复算沿用原研究的解决率定义，题目列入当轮 <code>resolved_ids</code> 记为 1，其余位置记为 0。“通过”在表 4 中专指该题被基准评为解决。本文没有重新生成补丁，也未对隐藏测试以外的功能进行判定。</p>
+<p><strong>表 4　从同题十次运行考察五次结果</strong></p>
+<p><strong>A　论文报告的通过率</strong></p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th style="text-align:right">Devstral-2 与 nano-agent</th>
+<th style="text-align:right">DeepSWE-preview 与 R2E-Gym</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单次通过 <code>pass@1</code></td>
+<td style="text-align:right">63.5%</td>
+<td style="text-align:right">34.4%</td>
+</tr>
+<tr>
+<td>五次至少一次通过 <code>pass@5</code></td>
+<td style="text-align:right">76.2%</td>
+<td style="text-align:right">52.9%</td>
+</tr>
+<tr>
+<td>五次全部通过 <code>pass^5</code></td>
+<td style="text-align:right">49.1%</td>
+<td style="text-align:right">15.5%</td>
+</tr>
+</tbody>
+</table>
+<p>注：取自文献<a href="https://arxiv.org/html/2602.07150v4">[29]</a>表 1、图 1 和第 2.4.2 节。两列温度分别为 0.2 和 1.0。五次包含首次尝试。</p>
+<p>这里的单次通过率是十轮的平均值。第一列在 5,000 个题次中解决了 3,177 个，第二列为 1,722 个，分别为 63.54% 和 34.44%。若要复算另外两行，仅有总数还不够，还需知道这些成功集中在哪些题目上。</p>
+<p>设第 i 题十次中有 cᵢ 次通过。按照原论文第 2.3 节式（3）<a href="https://arxiv.org/html/2602.07150v4">[29]</a>，先等概率抽取一道题，再从该题十次记录中等概率、不放回地选五次。每题有 252 种选法。以 K 表示所选五次中通过的次数，以 Pᵢ 表示固定该题后的抽样概率。可选数量不足五个时，相应组合数取零。</p>
+<p class="katex-block"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><msub><mi>P</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>K</mi><mo>=</mo><mn>5</mn><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mfrac><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><msub><mi>c</mi><mi>i</mi></msub><mn>5</mn></mfrac><mo fence="true">)</mo></mrow><mn>252</mn></mfrac><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><msub><mi>P</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>K</mi><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mfrac><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mrow><mn>10</mn><mo>−</mo><msub><mi>c</mi><mi>i</mi></msub></mrow><mn>5</mn></mfrac><mo fence="true">)</mo></mrow><mn>252</mn></mfrac><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+P_i(K=5)&amp;=\frac{\binom{c_i}{5}}{252},\\
+P_i(K=0)&amp;=\frac{\binom{10-c_i}{5}}{252}.
+\end{aligned}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:4.8971em;vertical-align:-2.1986em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.6986em;"><span style="top:-4.7437em;"><span class="pstrut" style="height:3.6351em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">5</span><span class="mclose">)</span></span></span><span style="top:-2.1226em;"><span class="pstrut" style="height:3.6351em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:2.1986em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.6986em;"><span style="top:-4.7437em;"><span class="pstrut" style="height:3.6351em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.59em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">252</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.74em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7454em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span></span></span><span style="top:-2.1226em;"><span class="pstrut" style="height:3.6351em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6351em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">252</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.74em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8951em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">10</span><span class="mbin mtight">−</span><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:2.1986em;"><span></span></span></span></span></span></span></span></span></span></span></span></p>
+<p>对 500 道题等权平均，得到五次全过和五次均未过的比例。五次至少一次通过的事件，恰好可以分成五次全过和其余有成有败两部分。因此</p>
+<p class="katex-block"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>K</mi><mo>=</mo><mn>5</mn><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><msup><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi></mrow><mn>5</mn></msup><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>P</mi><mo stretchy="false">(</mo><mn>1</mn><mo>≤</mo><mi>K</mi><mo>≤</mo><mn>4</mn><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">@</mi><mn>5</mn></mrow><mo>−</mo><msup><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi></mrow><mn>5</mn></msup><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>K</mi><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">@</mi><mn>5</mn></mrow><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+P(K=5)&amp;=\mathrm{pass}^{5},\\
+P(1\le K\le4)&amp;=\mathrm{pass@5}-\mathrm{pass}^{5},\\
+P(K=0)&amp;=1-\mathrm{pass@5}.
+\end{aligned}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:4.2482em;vertical-align:-1.8741em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.3741em;"><span style="top:-4.51em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">5</span><span class="mclose">)</span></span></span><span style="top:-2.9859em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">4</span><span class="mclose">)</span></span></span><span style="top:-1.4859em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.8741em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.3741em;"><span style="top:-4.51em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord"><span class="mord mathrm">pass</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span></span><span class="mpunct">,</span></span></span><span style="top:-2.9859em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathrm">pass@5</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord"><span class="mord mathrm">pass</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span></span><span class="mpunct">,</span></span></span><span style="top:-1.4859em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathrm">pass@5</span></span><span class="mord">.</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.8741em;"><span></span></span></span></span></span></span></span></span></span></span></span></p>
+<p>例如，某题十次通过七次，从中选五次，有 21 种选法全部通过，231 种有成有败。由于未通过的记录只有三次，不存在五次均未通过的选法。这道题同时为两类结果贡献了权重。</p>
+<p><strong>B　五次组合的逐题复算</strong></p>
+<table>
+<thead>
+<tr>
+<th>所选五次的结果</th>
+<th style="text-align:right">Devstral-2 与 nano-agent</th>
+<th style="text-align:right">DeepSWE-preview 与 R2E-Gym</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>五次全部通过</td>
+<td style="text-align:right">61,808（49.05%）</td>
+<td style="text-align:right">19,562（15.53%）</td>
+</tr>
+<tr>
+<td><strong>有通过，也有未通过</strong></td>
+<td style="text-align:right"><strong>34,173（27.12%）</strong></td>
+<td style="text-align:right"><strong>47,079（37.36%）</strong></td>
+</tr>
+<tr>
+<td>五次均未被评为解决</td>
+<td style="text-align:right">30,019（23.82%）</td>
+<td style="text-align:right">59,359（47.11%）</td>
+</tr>
+</tbody>
+</table>
+<p>注：每列的分母均为 500 × 252 = 126,000 个等权组合。表 4B 至 4F 均由作者据公开评测报告<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">[30]</a>复算。百分比直接由未舍入的计数求得。</p>
+<p>本文按上式计算，另枚举全部选法核对，两种算法所得计数一致。以第一列为例，至少一次通过的有 95,981 种，扣除五次全过的 61,808 种，得到 34,173 种。按论文公布的一位小数计算，76.2% − 49.1% = 27.1%，与逐题复算取同一精度后的结果相符。各组合共享原始记录，126,000 是计数的分母，不能当成独立试验的次数。</p>
+<p><strong>C　十次原始运行中实际观察到的题目数</strong></p>
+<table>
+<thead>
+<tr>
+<th>十次记录中的通过次数</th>
+<th style="text-align:right">Devstral-2 与 nano-agent</th>
+<th style="text-align:right">DeepSWE-preview 与 R2E-Gym</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>十次均通过</td>
+<td style="text-align:right">216（43.2%）</td>
+<td style="text-align:right">49（9.8%）</td>
+</tr>
+<tr>
+<td><strong>通过一至九次</strong></td>
+<td style="text-align:right"><strong>181（36.2%）</strong></td>
+<td style="text-align:right"><strong>243（48.6%）</strong></td>
+</tr>
+<tr>
+<td>十次均未通过</td>
+<td style="text-align:right">103（20.6%）</td>
+<td style="text-align:right">208（41.6%）</td>
+</tr>
+</tbody>
+</table>
+<p>注：每道题只归入一行，每列分母为 500 道题。</p>
+<p><strong>第一列的 27.12% 以五次组合为分母，36.2% 以题目为分母。</strong> 十次只通过一次和十次通过五次的题，在表 4C 中各计一道，在表 4B 中分别有 126 种和 250 种混合选法。</p>
+<h3 id="%E5%93%AA%E4%BA%9B%E6%83%85%E5%86%B5%E8%A2%AB%E8%AE%A1%E4%B8%BA%E6%9C%AA%E9%80%9A%E8%BF%87" tabindex="-1">哪些情况被计为未通过</h3>
+<p>按公开报告<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">[30]</a>逐项统计，第一列除已解决的 3,177 个题次外，还有 1,801 个明确未解决、21 个空补丁、1 个报错。第二列除已解决的 1,722 个题次外，还有 3,143 个明确未解决、113 个空补丁、13 个报错和 9 个未提交。因而，五次都未被评为解决，可能包含未能提交有效补丁的尝试。</p>
+<p>为考察未通过的定义如何影响混合比例，我保留全部组合，另要求五次中至少一次列在 <code>resolved_ids</code>，且至少一次列在 <code>unresolved_ids</code>。空补丁、报错和未提交均不能单独充当后一项证据。两列同时满足条件的组合分别有 34,006 和 46,350 个，占 26.99% 和 36.79%。直接统计十次原始记录，分别有 180 和 240 道题同时出现过这两种明确的判定。</p>
+<p>按未舍入的计数计算，收紧判据后两列混合比例分别下降约 0.13 和 0.58 个百分点。下文对全部十二种配置保留这两种判据，以检验比较结果对未通过定义的敏感程度。</p>
+<h3 id="%E4%BB%8E%E6%88%90%E5%8A%9F%E6%A1%88%E4%BE%8B%E5%9B%9E%E7%9C%8B%E5%A4%B1%E8%B4%A5%E8%AE%B0%E5%BD%95" tabindex="-1">从成功案例回看失败记录</h3>
+<p>仍以表 4B、4C 第一列为例。观察到成功记录时，同一道题是否也留下了失败记录？以下分别从符合条件的组合、题目和运行中等概率抽取一个单位，考察这三种选择对应的结果。</p>
+<ul>
+<li><strong>选取一组五次记录。</strong> 在至少一次通过的 95,981 种组合中，34,173 种也有未通过记录，占 <strong>35.6%</strong>。其余 64.4% 五次均通过。</li>
+<li><strong>选取一道曾经通过的题。</strong> 十次中至少一次通过的有 397 道，其中 181 道也有未通过记录，占 <strong>45.6%</strong>。</li>
+<li><strong>选取一次通过的运行。</strong> 在 3,177 次通过中，216 道十次全过的题贡献了 2,160 次。其余 1,017 次来自十次中也有未通过记录的题，占 <strong>32.0%</strong>。</li>
+</ul>
+<p>第一种做法只考察选中的五次，后两种考察全部十次。后两种的差别在于，一道题通过十次和仅通过一次，按题抽取时机会相等，按通过的运行抽取时相差十倍。</p>
+<h3 id="%E6%B8%A9%E5%BA%A6%E4%B8%BA%E9%9B%B6%E6%97%B6%EF%BC%8C%E8%BF%98%E8%83%BD%E5%90%A6%E8%A7%82%E5%AF%9F%E5%88%B0%E5%90%8C%E9%A2%98%E5%B7%AE%E5%BC%82" tabindex="-1">温度为零时，还能否观察到同题差异</h3>
+<p>表 4A 两列同时改变了模型、框架、温度和部署条件。Devstral-2 通过托管接口调用，另外两个模型由研究者在本地部署。下表在每种模型与框架组合内比较两档温度，非零温度分别采用论文为该模型报告的设置（文献<a href="https://arxiv.org/html/2602.07150v4">[29]</a>表 1、附录 C）。</p>
+<p><strong>D　十二种配置的单次通过率与同题差异</strong></p>
+<table>
+<thead>
+<tr>
+<th>模型与框架</th>
+<th style="text-align:right">温度</th>
+<th style="text-align:right">单次通过率</th>
+<th style="text-align:right">五次混合</th>
+<th style="text-align:right">明确混合</th>
+<th style="text-align:right">十次混合题数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Devstral-2 · nano-agent</td>
+<td style="text-align:right">0.2</td>
+<td style="text-align:right">63.54%</td>
+<td style="text-align:right">27.12%</td>
+<td style="text-align:right">26.99%</td>
+<td style="text-align:right">181</td>
+</tr>
+<tr>
+<td>Devstral-2 · nano-agent</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">63.82%</td>
+<td style="text-align:right">28.40%</td>
+<td style="text-align:right">28.03%</td>
+<td style="text-align:right">190</td>
+</tr>
+<tr>
+<td>Devstral-2 · R2E-Gym</td>
+<td style="text-align:right">0.2</td>
+<td style="text-align:right">34.94%</td>
+<td style="text-align:right">47.67%</td>
+<td style="text-align:right">44.94%</td>
+<td style="text-align:right">306</td>
+</tr>
+<tr>
+<td>Devstral-2 · R2E-Gym</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">35.36%</td>
+<td style="text-align:right">48.68%</td>
+<td style="text-align:right">44.75%</td>
+<td style="text-align:right">309</td>
+</tr>
+<tr>
+<td>DeepSWE-preview · nano-agent</td>
+<td style="text-align:right">1.0</td>
+<td style="text-align:right">19.16%</td>
+<td style="text-align:right">26.28%</td>
+<td style="text-align:right">24.62%</td>
+<td style="text-align:right">174</td>
+</tr>
+<tr>
+<td>DeepSWE-preview · nano-agent</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">20.36%</td>
+<td style="text-align:right">28.99%</td>
+<td style="text-align:right">24.24%</td>
+<td style="text-align:right">190</td>
+</tr>
+<tr>
+<td>DeepSWE-preview · R2E-Gym</td>
+<td style="text-align:right">1.0</td>
+<td style="text-align:right">34.44%</td>
+<td style="text-align:right">37.36%</td>
+<td style="text-align:right">36.79%</td>
+<td style="text-align:right">243</td>
+</tr>
+<tr>
+<td>DeepSWE-preview · R2E-Gym</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">31.38%</td>
+<td style="text-align:right">39.78%</td>
+<td style="text-align:right">37.60%</td>
+<td style="text-align:right">258</td>
+</tr>
+<tr>
+<td>Qwen3-32B · nano-agent</td>
+<td style="text-align:right">0.6</td>
+<td style="text-align:right">16.38%</td>
+<td style="text-align:right">22.78%</td>
+<td style="text-align:right">21.75%</td>
+<td style="text-align:right">150</td>
+</tr>
+<tr>
+<td>Qwen3-32B · nano-agent</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">16.36%</td>
+<td style="text-align:right">21.97%</td>
+<td style="text-align:right">21.02%</td>
+<td style="text-align:right">144</td>
+</tr>
+<tr>
+<td>Qwen3-32B · R2E-Gym</td>
+<td style="text-align:right">0.6</td>
+<td style="text-align:right">23.90%</td>
+<td style="text-align:right">36.89%</td>
+<td style="text-align:right">35.71%</td>
+<td style="text-align:right">239</td>
+</tr>
+<tr>
+<td>Qwen3-32B · R2E-Gym</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">22.32%</td>
+<td style="text-align:right">35.71%</td>
+<td style="text-align:right">32.93%</td>
+<td style="text-align:right">225</td>
+</tr>
+</tbody>
+</table>
+<p>注：单次通过率以 5,000 个题次为分母。两种五次混合比例均以 126,000 个组合为分母。“五次混合”要求至少一次通过和一次未通过。“明确混合”要求至少一次明确解决和一次明确未解决，另外三次仍可含空补丁、报错或未提交。末列为 500 道题中通过一至九次的题数。</p>
+<p>数据集说明<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts">[30]</a>将未标零温度的目录统一描述为 0.6，与论文分模型报告的设置有出入。本文采用 2026 年 12 月 29 日更正两组评测报告后的数据，按模型、框架和温度组核对十轮解决率。温度标签沿用原论文，未独立验证推理服务的内部设置。</p>
+<p><strong>零温度下能否观察到同题差异？</strong> 六组零温度配置中，十次结果有成有败的题数介于 144 与 309 之间。以 DeepSWE-preview 和 nano-agent 为例，500 题中有 190 题符合这一条件。若要求十次中至少各有一次明确解决和明确未解决，仍有 169 题。若进一步要求其余各次也都有明确判分，则有 53 题。按最严格的这项条件统计，六组中出现两种判定的题数介于 53 与 206 之间。这些记录给出了整题结果的差异，无法分离推理计算、工具调用和执行环境各自的影响。</p>
+<p><strong>未通过的定义会怎样改变温度比较？</strong> 按五次混合比例，六对配置中有四对在零温度下较高。改用明确混合，剩下两对。比较方向发生变化的是 Devstral-2 配合 R2E-Gym，以及 DeepSWE-preview 配合 nano-agent。</p>
+<p>以后者为例，从温度 1.0 到零，五次混合的组合从 33,114 个增至 36,522 个。其中，有明确解决、却没有明确未解决记录的组合从 2,095 个增至 5,983 个。这一部分增加了 3,888 个，超过全部混合组合的净增量 3,408 个。扣除这部分，明确混合的组合反而减少了 480 个，比例由 24.62% 降至 24.24%。两种计算保留了相同的分母，区别只在于何种记录足以认定出现过失败。</p>
+<p><strong>混合比例较低，意味着通过率较高吗？</strong> 在 DeepSWE-preview 和 R2E-Gym 上，温度降至零时，五次混合比例从 37.36% 升至 39.78%，单次通过率从 34.44% 降至 31.38%。在 Devstral-2 和 nano-agent 上，两项比例却同时上升。始终通过和始终未通过对混合比例的贡献都为零，理解混合比例还需要知道成功集中在哪些题上。</p>
+<h3 id="%E4%B8%A4%E6%A1%A3%E6%B8%A9%E5%BA%A6%E4%B8%8B%E5%8F%8D%E5%A4%8D%E9%80%9A%E8%BF%87%E7%9A%84%E6%98%AF%E5%90%8C%E4%B8%80%E6%89%B9%E9%A2%98%E5%90%97" tabindex="-1">两档温度下反复通过的是同一批题吗</h3>
+<p>表 4D 前两行中，Devstral-2 配合 nano-agent 在温度 0.2 下有 216 道题十次全过，零温度下有 210 道。这两批题重合多少？表 4E 按题号将两档的记录对齐。</p>
+<p><strong>E　Devstral-2 与 nano-agent 在两档温度下的逐题配对</strong></p>
+<table>
+<thead>
+<tr>
+<th>温度 0.2 ＼ 温度 0</th>
+<th style="text-align:right">全过</th>
+<th style="text-align:right">部分通过</th>
+<th style="text-align:right">零通过</th>
+<th style="text-align:right">合计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全过</td>
+<td style="text-align:right"><strong>181</strong></td>
+<td style="text-align:right">35</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">216</td>
+</tr>
+<tr>
+<td>部分通过</td>
+<td style="text-align:right">29</td>
+<td style="text-align:right"><strong>137</strong></td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">181</td>
+</tr>
+<tr>
+<td>零通过</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">85</td>
+<td style="text-align:right">103</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right">210</td>
+<td style="text-align:right">190</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">500</td>
+</tr>
+</tbody>
+</table>
+<p>注：作者据文献<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">[30]</a>按题号配对，未将两档的运行轮次逐一配对。行表示温度 0.2，列表示温度 0。每档十次记录中，只有明确解决计为通过。通过一至九次称为部分通过。每道题在表内只计一次。</p>
+<p><strong>共有 181 题在两档温度下各十次全过。</strong> 另有 35 题仅在温度 0.2 下全过，29 题仅在零温度下全过。没有一道题在一档十次全过、另一档一次也未通过。两档全过题数相差 6 题，实际有 64 题在一档全过、另一档部分通过。</p>
+<p>两档均部分通过的 137 题中，每道题在每一档都有明确解决和明确未解决的记录。若再要求二十次记录都有明确判分，仍有 124 题。由此可以确认，这批题在零温度下也有不同的判定结果，差异无法单由空补丁或评测报错解释。</p>
+<p><strong>哪些题贡献了更多通过记录？</strong> 两档各有 5,000 个题次，分别有 3,177 和 3,191 个题次通过。表 4F 将同一道题在两档的通过次数相加。对仅在一档部分通过的题，再按另一档全过或零通过分列。</p>
+<p><strong>F　Devstral-2 与 nano-agent 的题目分布和通过题次分布</strong></p>
+<table>
+<thead>
+<tr>
+<th>两档温度下的表现</th>
+<th style="text-align:right">题数</th>
+<th style="text-align:right">题目占比</th>
+<th style="text-align:right">通过题次</th>
+<th style="text-align:right">通过题次占比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>两档均全过</td>
+<td style="text-align:right">181</td>
+<td style="text-align:right">36.2%</td>
+<td style="text-align:right">3,620</td>
+<td style="text-align:right">56.85%</td>
+</tr>
+<tr>
+<td>两档均部分通过</td>
+<td style="text-align:right">137</td>
+<td style="text-align:right">27.4%</td>
+<td style="text-align:right">1,506</td>
+<td style="text-align:right">23.65%</td>
+</tr>
+<tr>
+<td>一档全过，另一档部分通过</td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">12.8%</td>
+<td style="text-align:right">1,185</td>
+<td style="text-align:right">18.61%</td>
+</tr>
+<tr>
+<td>一档零通过，另一档部分通过</td>
+<td style="text-align:right">33</td>
+<td style="text-align:right">6.6%</td>
+<td style="text-align:right">57</td>
+<td style="text-align:right">0.90%</td>
+</tr>
+<tr>
+<td>两档均零通过</td>
+<td style="text-align:right">85</td>
+<td style="text-align:right">17.0%</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0.00%</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td style="text-align:right"><strong>500</strong></td>
+<td style="text-align:right"><strong>100%</strong></td>
+<td style="text-align:right"><strong>6,368</strong></td>
+<td style="text-align:right"><strong>100%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>注：作者据文献<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">[30]</a>逐题汇总。题目占比以 500 题为分母，通过题次占比以 6,368 次通过为分母。同一补丁多次通过，按实际次数计。第三行合并表 4E 中的 35 题和 29 题，第四行合并 15 题和 18 题。各行占比独立四舍五入。</p>
+<p>仅有一档部分通过的 97 题，共贡献 1,242 次通过。其中 1,185 次来自另一档全过的 64 题，占 95.41%。这 64 题中又有 42 题在另一档通过了九次。<strong>一次未通过就足以使一道题退出全过组，却未必意味着这道题很少通过。</strong></p>
+<p>把通过十九次和二十次的题放在一起看，共有 223 题，贡献了 4,418 次通过（69.38%）。若只计二十次全过的 181 题，相应比例为 56.85%。两种算法使用同一批记录，改变的只是分类阈值。每档只有十次观测，尚难从跨档分类的变化中分离温度效应与有限次重复带来的波动。</p>
+<p>在二十次中通过一至十九次的 234 题里，233 题至少有一次明确未解决。余下的一题（<code>sympy__sympy-19346</code>）十九次解决，一次为空补丁。第十节将用这批记录考察，若每道成功过的题只展示一次，读者看到的结果分布会怎样变化。</p>
+<h3 id="%E4%BB%8E%E7%8E%B0%E6%9C%89%E8%AE%B0%E5%BD%95%E5%88%B0%E4%B8%8B%E4%B8%80%E6%AC%A1%E6%89%A7%E8%A1%8C" tabindex="-1">从现有记录到下一次执行</h3>
+<p>表 4E 和表 4F 覆盖两档共 10,000 个题次，包括 6,368 次明确解决、3,549 次明确未解决、80 次空补丁和 3 次报错。表 4B 则在同一档已有的十次记录中不放回地抽取五次。两种统计都不要求原始运行相互独立。要据此预测未来五次的表现，还须说明哪些执行条件可以保持不变。</p>
+<p>假设第 i 题的单次通过概率为 pᵢ，给定题目和配置后，各次尝试独立同分布。未来五次均通过的概率为 pᵢ⁵，至少一次通过的概率为 1 − (1 − pᵢ)⁵。若任务等权，应先对每题分别计算，再跨题平均。</p>
+<p>将十次中的经验通过率 cᵢ/10 直接取五次方，通常无法还原表 4B 的结果。表 4B 从已有的十次记录中不放回地选五次，上式则描述未来五次独立尝试。若各题的通过概率不同，先跨题平均再取五次方，通常也会改变结果。</p>
+<p>若重试时保留了上一次的失败信息，下一次尝试的条件可能随执行历史而变。此时还需说明系统如何使用反馈，以及评价目标是至少一次通过还是每次都通过。Grace 等<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">[31]</a>讨论了不同产品场景对这两种结果的不同需求。</p>
+<h3 id="%E5%90%8C%E4%B8%80%E6%89%B9%E8%8A%82%E7%82%B9%E7%9A%84%E4%BA%94%E8%BD%AE%E5%A4%8D%E6%B5%8B" tabindex="-1">同一批节点的五轮复测</h3>
+<p>上述分析固定验收规则，考察同题多次运行的差异。若保留每次输出，还可以直接观察重新判分的影响。2026 年 12 月 29 日，我对一个客服程序的发布版本做了五轮复测。每次评价下一步动作或最终答复，未执行完整业务流程。</p>
+<p><strong>表 5　同一批请求在两种评分规则下的结果</strong></p>
+<table>
+<thead>
+<tr>
+<th>统计方式</th>
+<th style="text-align:right">原判据</th>
+<th style="text-align:right">放宽追问及额外说明的判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每个节点至少一次通过</td>
+<td style="text-align:right">112/112（100%）</td>
+<td style="text-align:right">112/112（100%）</td>
+</tr>
+<tr>
+<td>全部请求逐次判定</td>
+<td style="text-align:right">549/560（98.04%）</td>
+<td style="text-align:right">552/560（98.57%）</td>
+</tr>
+<tr>
+<td>同一节点五次全部通过</td>
+<td style="text-align:right">106/112（94.64%）</td>
+<td style="text-align:right">108/112（96.43%）</td>
+</tr>
+</tbody>
+</table>
+<p>注：112 个节点各发起五次新请求，同一节点使用相同输入。两种判据用于同一批 560 次请求的输出。</p>
+<p>按原判据，下一步动作共 250 次，全部通过。最终答复共 310 次，299 次通过。五轮分别有 110、109、109、110、111 个节点通过。事后从五轮记录中为每个节点选取一份通过的结果，可以覆盖全部 112 个节点。逐轮检查时，没有任何一轮通过全部节点。</p>
+<p>原判据下，六个节点的五次结果有成有败。其中一个节点要求确认最初反馈问题的人。前三次答复询问的是实际遇到故障或执行操作的人，后两次才正确询问原始反馈人。这三个身份可能由不同的人承担。若只保存一份正确回答，读者便无从得知前三次答复混淆了哪些身份。</p>
+<p>我对已有输出作了一次事后重判。三次答复的核心判断正确，其中两次要求用户重新核实已说明的条件，一次补充了超出问题范围的说明。放宽对这两类行为的限制后，三次均改判为通过。另有三次答复建议用户执行当前模式下不可用的操作，仍计为失败。混合节点由 6 个减至 4 个，第五轮所有节点都通过了。这里改变的是对同一批输出的评价。</p>
+<p>另一项与判分有关的问题出现在前一批回放中。该批次最初报告 560 次全部通过。新一批复测结束后，仅回查旧批次中六个可疑节点，就发现七次答复按相同标准应当扣分。由于没有重判全部旧答案，只能确定旧批次至多通过 553 次。新批次的 549 次来自另一组请求，两份报告的差异不能直接解释为模型能力变化。</p>
+<h3 id="%E5%80%99%E9%80%89%E4%B8%AD%E6%9C%89%E9%80%9A%E8%BF%87%E6%B5%8B%E8%AF%95%E7%9A%84%E8%A1%A5%E4%B8%81%EF%BC%8C%E7%B3%BB%E7%BB%9F%E8%83%BD%E5%90%A6%E9%80%89%E4%B8%AD%E5%AE%83" tabindex="-1">候选中有通过测试的补丁，系统能否选中它</h3>
+<p>表 5 中，每个节点都至少有一次通过。事后利用完整评分，可以为每个节点挑出一份通过的答复。交付前若看不到这些分数，选择者还能保留多少收益？</p>
+<p>Shabani 在预印本<a href="https://arxiv.org/html/2612.47484v1">[32]</a>的表 1 中汇总了 SWE-rebench 的 Python 子集结果，涉及 32 个配置在 110 道任务上的 3,509 个配置与任务组合。每个组合有五份运行记录。至少一次成功的组合占 61.2%，有成功也有失败的组合占全部组合的 30.6%。在这批能够展示成功的组合中，约一半也留下了失败记录。</p>
+<p>以随机抽取一份结果为基线，若选择者事先知道隐藏测试的结果，理论上可提高 14.8 个百分点。研究者让 Claude Sonnet 5.5 只读取题面和补丁，在没有测试结果和执行轨迹的条件下选择候选。经加权估计，实际增益为 7.2 个百分点，相当于恢复了约 49% 的提升空间。按任务重抽样得到的 95% 区间为 36% 至 61%，该区间描述的是增益恢复比例（见文献<a href="https://arxiv.org/html/2612.47484v1">[32]</a>第 6 节表 5）。</p>
+<p>解释 49% 这一恢复比例时，需要考虑三个限制。首先，评审从结果不一致的 Python 组合中抽取了 240 组，各配置的抽取数量大致相等。汇总时再按各配置在全部结果不一致组合中的占比加权。其次，评审对象为去重后的非空补丁，超过 12,000 个字符的补丁被截断，涉及 41 组。最后，评审模型比生成模型更新，作者无法排除评审模型此前接触过题目或修复内容的可能性<a href="https://arxiv.org/html/2612.47484v1">[32]</a>。</p>
+<p>针对最后一项限制，作者另选了在任务形成前已发布的 Claude Opus 4.5。在相同的 240 组中，固定候选顺序比较，Opus 4.5 恢复了 26% 的提升空间，Sonnet 5.5 为 43%。主分析中的 49% 则取正序和逆序两种结果的平均值。由于两个模型的能力也可能不同，不能用两者之差估计训练数据暴露带来的收益（见文献<a href="https://arxiv.org/html/2612.47484v1">[32]</a>第 6 节的对照实验）。</p>
+<p>在每个配置与任务组合内，评审面对同一批候选。若允许改换配置，还可以比较多次运行后评审与另一配置单次运行的表现。在有成本记录的 20 种 Python 配置中，有 16 种的“五次运行加评审”成绩可以由另一种配置单次运行达到或超过，且成本不高于前者（文献<a href="https://arxiv.org/html/2612.47484v1">[32]</a>，第 6 节）。</p>
+<p>在这项研究中，评审者面对的是已经生成的补丁，能看到题面，却看不到测试结果。若在生成期间就把测试结果交给系统，同一条失败记录还可能改变下一次修改。</p>
+<h2 id="%E4%B8%83%E3%80%81%E9%AA%8C%E8%AF%81%E5%8F%8D%E9%A6%88%E3%80%81%E9%87%8D%E8%AF%95%E4%B8%8E%E8%AF%84%E6%B5%8B%E8%AE%BE%E8%AE%A1" tabindex="-1">七、验证反馈、重试与评测设计</h2>
+<p>旧记录恢复失败后，可以重置工作区，按原输入再生成一份补丁。也可以保留旧记录、复现步骤和报错信息，请系统据此修改。前者增加尝试次数，后者还改变了系统能够观察到的证据。两种做法各自带来多大收益，可以在同一批任务上分别考察。</p>
+<h3 id="%E4%B8%80%E6%AC%A1%E8%BF%90%E8%A1%8C%E4%B8%AD%E7%9A%84%E5%8F%8D%E9%A6%88%E4%B8%8E%E5%A4%9A%E6%AC%A1%E7%8B%AC%E7%AB%8B%E8%BF%90%E8%A1%8C" tabindex="-1">一次运行中的反馈与多次独立运行</h3>
+<p>Meta 的 Maddila 等（2025）<a href="https://arxiv.org/html/2507.18755v1">[33]</a>以 123 个真实测试失败案例建立离线评测，考察了静态分析和测试执行反馈的作用。成功条件为原先失败的目标测试转为通过。</p>
+<p><strong>表 6　反馈机制和运行次数对目标测试修复率的影响</strong></p>
+<table>
+<thead>
+<tr>
+<th>运行中可获得的反馈</th>
+<th style="text-align:right">一次完整运行</th>
+<th style="text-align:right">五次独立运行至少一次成功</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基础 ReAct</td>
+<td style="text-align:right">28.5%</td>
+<td style="text-align:right">46.3%</td>
+</tr>
+<tr>
+<td>增加静态分析</td>
+<td style="text-align:right">34.1%</td>
+<td style="text-align:right">49.0%</td>
+</tr>
+<tr>
+<td>增加测试执行反馈</td>
+<td style="text-align:right">43.9%</td>
+<td style="text-align:right">61.0%</td>
+</tr>
+<tr>
+<td>同时增加两类反馈</td>
+<td style="text-align:right">42.3%</td>
+<td style="text-align:right">58.5%</td>
+</tr>
+</tbody>
+</table>
+<p>注：数据取自文献<a href="https://arxiv.org/html/2507.18755v1">[33]</a>表 III。表 III 和第 VIII-B 节报告五次独立完整运行及 <code>SR@5</code>，第 VII-B 节的方法描述另提及 <code>pass@10</code>。本表采用前两处的五次运行结果。</p>
+<p>静态分析组原报 49.0%。用整数通过数除以 123 并保留一位小数，无法还原这一比例，表中保留原报值。</p>
+<p>固定为一次运行，基础 ReAct 与加入测试反馈的解决率相差 15.4 个百分点。固定为仅使用测试反馈，五次中至少一次成功的比例比一次运行高 17.1 个百分点。前一比较改变了运行中可获得的证据，也改变了执行步骤和资源消耗。后一比较增加了可用的尝试次数。二者均未固定总预算，不能按提升幅度直接选择更经济的策略（见文献<a href="https://arxiv.org/html/2507.18755v1">[33]</a>第 VIII-B 节）。</p>
+<p>在测试反馈之外加入静态分析，单次目标测试修复率从 43.9% 变为 42.3%，执行轨迹中记录的错误率从 1.0% 降到 0.2%。后一指标描述执行过程中的错误，不能解释成合入后的缺陷率。这组点估计也不足以确定静态分析对其他任务修复率的影响方向。研究团队权衡错误、延迟和计算成本，生产环境选用两类反馈和一次完整运行。一次运行内部仍可多轮修改（见文献<a href="https://arxiv.org/html/2507.18755v1">[33]</a>第 VII-B、VIII-B 节）。</p>
+<h3 id="%E9%AA%8C%E8%AF%81%E7%A8%8B%E5%BA%8F%E6%9C%AC%E8%BA%AB%E7%9A%84%E5%8F%AF%E9%9D%A0%E6%80%A7" tabindex="-1">验证程序本身的可靠性</h3>
+<p>Boris Cherny 对 Claude Code 工作方式的介绍<a href="https://x.com/bcherny/status/2007179861115511237">[34]</a>及其后续答复<a href="https://x.com/bcherny/status/2007202802154745888">[35]</a>提到，为智能体提供浏览器等工具，让它观察真实运行结果并继续修改。Cherny 另行介绍了一项根据历史缺陷生成检查规则的实践<a href="https://x.com/bcherny/status/2136639215517786301">[36]</a>，尝试将已知错误转化为类型约束或静态检查。提示词将覆盖目标设为 90%，Cherny 自述在 Claude Code 仓库运行一夜后达到约 30% 至 40%。这组自报结果没有附完整缺陷清单和逐项判定。</p>
+<p>Vivian 报告，新增的 18 条检查中，有一条在合入前发现了另一条检查中的错误<a href="https://x.com/viviancromwell/status/2136687102658220108">[37]</a>。这与表 2 将当期计算和错误识别分开检验的理由相同。程序能给出正确的数字，仍需另行验证校验器能否识别被改错的数字。</p>
+<h3 id="%E8%AF%84%E6%B5%8B%E4%BB%BB%E5%8A%A1%E5%AF%B9%E7%BB%93%E8%AE%BA%E7%9A%84%E5%BD%B1%E5%93%8D" tabindex="-1">评测任务对结论的影响</h3>
+<p>Tibo 建议 Codex 用户设置先简述、再按需展开的表达偏好<a href="https://x.com/thsottiaux/status/2122949739708809619">[38]</a>。Theo<a href="https://x.com/theo/status/2122988604230373673">[39]</a> 和 Steven<a href="https://x.com/stevencheng/status/2122966752950952426">[40]</a> 认为效果有限。这些体验缺少可供对照的共同任务与评分条件。</p>
+<p>Lauren Tan（土豆姐）公开的仓库说明文档清理提示词给出了更具体的比较办法<a href="https://x.com/poteto/status/2128595523787431957">[41]</a>。她建议先将能够自动检查的要求转化为类型约束、静态规则或测试，再考察保留哪些文字说明有价值。提示词要求选择一至两项有代表性的真实任务，事先规定删减准则，分别在完整说明、领域说明和最少说明三种条件下各执行三次。每次从隔离环境开始，检查智能体实际读过的文件，隐藏产物来源，由另一模型和自动化测试共同评估。</p>
+<p>这一流程涉及两种不同的变化。把文字约定写入检查程序，可能改变系统允许的行为。若要估计保留文字说明的边际作用，比较各组时就应保持检查程序一致。</p>
+<p>一位使用者自述输入和输出 Token 各减少约 40%<a href="https://x.com/Toz1yaby/status/2129121891747250557">[42]</a>，没有给出逐次用量。Henrik 提到仓库词汇表被删除<a href="https://x.com/henkis/status/2129132255880904746">[43]</a>。Dave 则质疑自动生成的任务过于简单，并对部分评分提出异议<a href="https://x.com/DaveJ/status/2128792640757883262">[44]</a>。后两条意见提出了一个可以检验的问题。用来决定是否删除一段说明的任务，能否覆盖日后需要这段说明的场景？</p>
+<p>例如，两份报表的指标同名，计算口径却不同。若评测只要求增加下载功能，删去词汇表可能完全不影响得分。若要求合并报表，词汇表却可能提供识别口径差异的依据。可以在删减前留出一组涉及术语、例外和历史约束的任务，待删减结束后再独立评估。公开评论没有提供这类留出任务的结果。</p>
+<p>验证规则也决定了哪些候选能够进入送审环节。有些补丁因检查发现缺陷而被淘汰，有些委托则可能直到期限届满都没有版本可交。若只从已经合入的代码向前追溯，这两部分工作还能找到多少？</p>
+<h2 id="%E5%85%AB%E3%80%81%E5%90%88%E5%85%A5%E6%95%B0%E9%87%8F%E4%B8%8E%E9%A6%96%E6%AC%A1%E4%BA%A4%E4%BB%98%E8%B4%A8%E9%87%8F" tabindex="-1">八、合入数量与首次交付质量</h2>
+<p>开篇的 94 个合并请求（MR）和 Lauren Tan 报告的两天内合入并交付 221 个拉取请求（Pull Request，PR）<a href="https://x.com/poteto/status/2085873757017751805">[45]</a>，都以完成合入的改动为计数单位。要把这些数字与首次交付联系起来，需要先从一次合入找到原始委托和用户第一次看到的版本。我从有会话与代码记录可查的个人项目开始。</p>
+<h3 id="%E4%BC%9A%E8%AF%9D%E8%AE%B0%E5%BD%95%E8%83%BD%E8%AF%86%E5%88%AB%E5%93%AA%E4%BA%9B%E6%A8%A1%E5%9E%8B" tabindex="-1">会话记录能识别哪些模型</h3>
+<p>开篇约 1,060 亿 Token 是现存用量记录的合计，可见月份为 2026 年 3 月至 12 月。已识别的缓存读取约占 96.53%。记录覆盖 11 款工具的 7,259 个会话，包括自动化、审批及子会话。一次委托可能跨越多个会话，一个会话中也可能先后处理不同的需求。</p>
+<p>在 1,361 个有用量记录的常规 Codex 会话中，1,197 个能关联到用户输入、最终回复标记和模型用量明细。其中 1,181 个只见一种模型标签，16 个出现过两种。合并同一系列的版本变体后，后者中有 9 个只涉及一个系列，7 个跨越两个系列。</p>
+<p><strong>附表 A　2026 年 3 至 12 月各 GPT 系列出现的会话数</strong></p>
+<table>
+<thead>
+<tr>
+<th>月份</th>
+<th style="text-align:right">去重会话</th>
+<th style="text-align:right">5.4</th>
+<th style="text-align:right">5.5</th>
+<th style="text-align:right">5.6</th>
+<th style="text-align:right">6</th>
+<th style="text-align:right">6.1</th>
+<th style="text-align:right">6.2</th>
+<th style="text-align:right">6.3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 月</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>4 月</td>
+<td style="text-align:right">35</td>
+<td style="text-align:right">35</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>5 月</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>6 月</td>
+<td style="text-align:right">72</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">72</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>7 月</td>
+<td style="text-align:right">104</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">22</td>
+<td style="text-align:right">84</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>8 月</td>
+<td style="text-align:right">307</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">307</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>9 月</td>
+<td style="text-align:right">149</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">113</td>
+<td style="text-align:right">38</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>10 月</td>
+<td style="text-align:right">126</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">125</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>11 月</td>
+<td style="text-align:right">160</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">159</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>12 月</td>
+<td style="text-align:right">244</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">79</td>
+<td style="text-align:right">163</td>
+</tr>
+<tr>
+<td>全期去重</td>
+<td style="text-align:right">1,197</td>
+<td style="text-align:right">44</td>
+<td style="text-align:right">97</td>
+<td style="text-align:right">499</td>
+<td style="text-align:right">38</td>
+<td style="text-align:right">283</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">163</td>
+</tr>
+</tbody>
+</table>
+<p>注：按会话用量记录统计。同一会话可跨月、跨系列重复出现，全期按会话键去重。零表示样本中未见相应记录，缺失月份未填零。表中月份不代表模型发布日期。</p>
+<p>6 月的 72 个会话全部出现过 GPT-5.5，8 月的 307 个会话全部出现过 GPT-5.6。假如两个月的首次通过率不同，仅凭这两组会话也难以区分模型更替和时间变化的影响。即便到了多个系列并存的 12 月，任务由谁分配、哪些问题会切换模型，仍然可能影响比较。</p>
+<p>这些会话可以帮助识别参与工作的模型。若要确定哪一份回复对应用户收到的首版，还须把会话与具体的代码版本及交付时间对应起来。</p>
+<h3 id="%E6%97%B6%E9%97%B4%E7%AA%97%E5%8F%A3%E4%B8%8E%E6%B4%BB%E5%8A%A8%E8%A7%84%E6%A8%A1" tabindex="-1">时间窗口与活动规模</h3>
+<p>2026 年，我在本地可见的 41 个仓库中有 4,180 个 Git 提交进入统计主表。排除 1,076 个合并提交、2 个无文件变化的提交及 53 个同仓重复补丁，剩余 3,049 个非合并提交。该口径保留文档等活动。另有 263 个只在远端发现的非合并对象，没有将它们直接累加到本地去重结果中。现有记录也无法逐笔区分人工编写和 AI 辅助开发。</p>
+<p>代码托管平台中，我创建了 903 个 MR。到年末，851 个已合入，33 个关闭未合入，19 个仍处于开放状态。另有 86 个由我代为合入、由他人创建的 MR，未计入本人创建的统计。下表按合入时间统计本人创建的 MR。</p>
+<p><strong>表 7　不同时间窗口下的合入数量</strong></p>
+<table>
+<thead>
+<tr>
+<th>时间窗口</th>
+<th style="text-align:right">窗口数</th>
+<th style="text-align:right">中位数</th>
+<th style="text-align:right">最大值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全年相邻两个自然日</td>
+<td style="text-align:right">364</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">90</td>
+</tr>
+<tr>
+<td>12 月内相邻两个自然日</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">90</td>
+</tr>
+<tr>
+<td>全年任意连续 48 小时</td>
+<td style="text-align:right">仅求峰值</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">94</td>
+</tr>
+</tbody>
+</table>
+<p>注：按本人创建的 MR 的合入时间统计。相邻自然日窗口相互重叠，包含没有合入的日期。</p>
+<p>851 个合入中有 600 个集中在最后两个月。在峰值 48 小时内合入的 94 个 MR 分布于 12 个仓库，其中 90 个在窗口内创建，4 个更早创建。这个窗口是我看过全年记录后选出的最大值。即使在 12 月，相邻两个自然日的合入数中位数也只有 15 个。</p>
+<h3 id="%E4%BB%8E%E5%90%88%E5%B9%B6%E8%AF%B7%E6%B1%82%E8%BF%98%E5%8E%9F%E5%B7%A5%E4%BD%9C%E5%86%85%E5%AE%B9" tabindex="-1">从合并请求还原工作内容</h3>
+<p><strong>表 8　峰值窗口内 94 个 MR 的主要活动</strong></p>
+<table>
+<thead>
+<tr>
+<th>主要活动</th>
+<th style="text-align:right">MR 数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>功能开发、优化或混合改动</td>
+<td style="text-align:right">40</td>
+</tr>
+<tr>
+<td>集成与版本同步</td>
+<td style="text-align:right">17</td>
+</tr>
+<tr>
+<td>有修复线索，问题来源待核实</td>
+<td style="text-align:right">15</td>
+</tr>
+<tr>
+<td>数据归档与回填</td>
+<td style="text-align:right">11</td>
+</tr>
+<tr>
+<td>文档、诊断和测试</td>
+<td style="text-align:right">7</td>
+</tr>
+<tr>
+<td>有现场复现记录的修正</td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table>
+<p>注：作者按主要活动将每个 MR 归入一类。其中 11 个归档与回填记录依据标题归类，未逐一核实文件差异。</p>
+<p>94 个 MR 中，23 个明确引用了 4 个不同的工单编号，另有 71 个缺少直接引用。一次跨组件联调就涉及其中 15 个 MR，4 个用于分组件开发，7 个用于跟进基线或同步版本，4 个用于修正现场复现的问题。</p>
+<p>首次部署后，旧记录无法打开。模拟服务接受的读取方式与真实服务存在差异。随后还发现了进度冲突误判、工具授权和异步操作状态等问题。四处都有复现及修正记录。按现有证据，只有旧记录无法打开可以明确归因于首版引入的接口不兼容。</p>
+<p>修正这项不兼容的 MR 会增加合入计数。若首次开发就满足接口约束，合入记录中则没有一条专门对应这次避免的修复。Forsgren 等（2021）提出的 SPACE 框架<a href="https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/">[46]</a>将提交和评审归入开发活动维度，主张从多个维度评价生产力。要了解用户第一次拿到的版本是否符合要求，还要追踪交付和验收的先后顺序。</p>
+<h3 id="%E9%A6%96%E6%AC%A1%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95%E7%9A%84%E7%BC%BA%E5%A4%B1" tabindex="-1">首次验收记录的缺失</h3>
+<p>在全年记录中，有两项工作各关联两个去重后的非合并提交，最终也都获得了用户确认。两者的首次验收过程却有明显差异。</p>
+<p><strong>布局错位。</strong> 这项工作针对拖拽结束后的布局错位，验收范围事先限定为修复代码与单元测试。首次交付时已明确说明尚未运行端到端测试。我在约八分钟后确认通过，随后要求提交。该项没有关联到 MR。</p>
+<p><strong>图表提示层。</strong> 首版调整了提示层的交互方式，却遮挡了左右切换操作。一次修正后有 59 项测试通过，但用户仍然无法滚动提示层。后续又调整了固定方式、坐标遮挡和布局，最终确认展示效果。记录中至少包含两轮返工，也有后来追加的要求。</p>
+<p>只保留提交数和最终状态，这两项工作看起来相同。若仅从可关联的已合入 MR 追溯，首版即获用户确认的布局修复还会被遗漏。</p>
+<p>另有一项工作能够确认首版存在遗漏，现有记录却不足以裁定最终版本是否满足全部要求。原始需求明确要求按类别分组展示数据。首版展示了数据，却没有分组。后续代码补充了分组逻辑，但可见的用户确认只涉及下载成功。</p>
+<h3 id="%E7%BA%BF%E7%B4%A2%E5%A6%82%E4%BD%95%E8%BF%9B%E5%85%A5%E5%A4%8D%E6%A0%B8%E6%A0%B7%E6%9C%AC" tabindex="-1">线索如何进入复核样本</h3>
+<p>从 851 个本人创建且合入的 MR 回溯，261 个有直接工单编号，另有 1 个经交接材料核实，共 262 个。一个工单可以关联多个 MR，一个 MR 也可能涉及多项工作。我还从提交、评审与会话记录中补查了未找到关联 MR 的工作。</p>
+<p>合并各入口并排除一条取消且未实施的计划后，共有 230 条工单线索。这里从 MR 切换到了工单，且纳入了其他入口，不能将 230 除以 262 解释为追踪成功率。若仅在存在唯一且同属样本的上级工单时归并，则得到 147 组。拆分一个功能可以产生多个工单，一个工单也可能包含多项要求。两种计数都无法还原独立需求总数。</p>
+<p>按原调查的复核范围，230 条可分为两组。</p>
+<ul>
+<li><strong>213 条一般线索。</strong> 已整理关联和状态信息，未对其逐条完成同等深度的首版裁定。</li>
+<li><strong>17 条定向复核个案。</strong> 按证据完整度、资源投入和相反结果等因素选取。其中 3 条能将首版与明确的用户判定对应，分别为通过、操作错误和遗漏原始要求。其余 14 条在本次复核后仍缺少足够的首版判定依据。</li>
+</ul>
+<p>若改查最终验收，有 3 条能确认目标范围已经通过，与首版可判的 3 条仅重合 2 条。分组展示的案例缺少完整的最终判定，另有一项工作保留了最终验收记录，却无法确定哪个版本最先交给用户试用。</p>
+<p>提交标签同样需要回到具体任务核实。3,049 个有效提交中有 917 个带有修复线索。目前可归因为修正本轮开发错误或回归的有 8 个，另外 2 个补做原定需求遗漏，最初都被归为新功能开发。按提交去重，可确认的至少有 10 个。</p>
+<p>有了完整的委托清单，即使部分结果未知，也可以给出成功比例的范围。设 N 项已接受的委托中，s 项成功、u 项未知，其余确定失败。若已裁定的结果无误，成功比例介于 s/N 和 (s+u)/N 之间。目前缺少的恰好是这份清单，工单数和定向复核数都不能代替 N。</p>
+<h3 id="%E8%A7%82%E5%AF%9F%E6%9C%9F%E4%B8%8E%E5%90%8E%E7%BB%AD%E7%BC%BA%E9%99%B7" tabindex="-1">观察期与后续缺陷</h3>
+<p>如果将质量指标改为合入后七天内是否出现关联修正，还要处理观察期不足的问题。</p>
+<p><strong>表 9　峰值窗口内各 MR 的后续观察期</strong></p>
+<table>
+<thead>
+<tr>
+<th>合入后可观察的时间</th>
+<th style="text-align:right">MR 数</th>
+<th style="text-align:right">已发现后续关联修正的前序 MR 数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>满七天</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>不足七天</td>
+<td style="text-align:right">76</td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table>
+<p>注：观察截止日为 2026 年 12 月 31 日。峰值窗口内的 94 个 MR 按合入后是否已满七天分组。</p>
+<p>联调中四次修正对应的前序 MR 都在观察不足七天的组内。只保留满七天的样本，会遗漏已经发生的修正。把两组都视为观察完整，又可能漏计稍后发生的修正。若要求三十天的完整观察期，94 个 MR 均不符合条件。表中的零仅表示截至年末未查到关联修正。</p>
+<h3 id="%E4%BB%8E%E4%B8%A4%E5%A4%A9%E7%9A%84-221-%E4%B8%AA-pr-%E5%88%B0%E5%9B%9B%E4%B8%AA%E6%9C%88%E7%9A%84%E4%B8%8A%E7%BA%BF%E8%AE%B0%E5%BD%95" tabindex="-1">从两天的 221 个 PR 到四个月的上线记录</h3>
+<p>围绕两天内合入的 221 个 PR，Lauren Tan 在评论区进一步说明了审查方式、变更粒度和任务来源。对于如何完成审查<a href="https://x.com/dakeenekid/status/2085880615790858520">[47]</a>，她解释了使用 Bugbot 和智能体审查、自动修复已确认问题的流程<a href="https://x.com/poteto/status/2085885450468909083">[48]</a>。对于变更粒度<a href="https://x.com/cdscih/status/2085890997951607159">[49]</a>，她表示倾向于较小的 PR，以便合入<a href="https://x.com/poteto/status/2085910453692346737">[50]</a>。关于任务来源<a href="https://x.com/brianfella_/status/2085883093706211572">[51]</a>，她提到当时正在重构多个桌面应用<a href="https://x.com/poteto/status/2085885166040596890">[52]</a>，并说明了规划和执行阶段的模型分工<a href="https://x.com/poteto/status/2085910622907359617">[53]</a>。</p>
+<p>在我的记录中，94 个 MR 所在的窗口是事后选出的峰值。Tan 没有说明那两天是如何选取的。要了解她的合入活动在更长时期内如何变化，可以参照她随后公开的月度记录。</p>
+<p>在 AI Engineer Code Summit 2026 的演讲<a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">[54]</a>中，个人月度图（00:47）显示，按她报告的进入生产环境的 PR 数量，7 至 10 月依次为 1,113、2,401、2,732 和 3,127。按该图的统计范围，她连续四个月每月上线的 PR 均超过一千个。月度总量无法说明这些 PR 对应多少项独立需求，也无法确定任意两日达到 221 个 PR 的频率。</p>
+<p>一项需求拆成较小的改动，会产生多个 PR。合入后另开 PR 修复缺陷，计数还会增加。与 Token 用量不足以衡量业务价值的道理相同，连续多月的高合入量也需要独立的质量证据。若追加修复保留了原有改动，回退率能捕捉到多少返工？</p>
+<h3 id="grok-bot-%E5%9B%A2%E9%98%9F%E7%9A%84%E5%90%88%E5%85%A5%E9%87%8F%E4%B8%8E%E4%BA%A7%E5%93%81%E8%A1%A8%E7%8E%B0" tabindex="-1">Grok Bot 团队的合入量与产品表现</h3>
+<p>Tan 报告团队的 PR 回退比例在下降后稳定于约 0.5%（演讲<a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">[54]</a>，约 14:21 起）。同一场演讲还介绍了追加修复的做法。生成发布版本会触发智能体运行新构建并模拟用户操作。发现问题后，智能体提交修复并自动合入（约 16:21 起）。在这种流程下，原 PR 即使存在缺陷，也可能始终留在主分支。若要估计返工频率，需要将缺陷、原始变更与后续修复逐项对应。</p>
+<p>大会整理的记录<a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">[54]</a>将最近一个月约 3,000 个个人 PR 计入团队约 11,000 个 PR。个人图统计上线，团队图统计合入，两者有重叠。8 月帖子涉及多个桌面应用，无法将其中的 221 个 PR 逐项对应到 Grok Bot。</p>
+<p><strong>附表 B　Lauren Tan 报告的团队合入量与贡献人数</strong></p>
+<table>
+<thead>
+<tr>
+<th>月份</th>
+<th style="text-align:right">团队合入 PR</th>
+<th style="text-align:right">当月至少贡献一个 PR 的人数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6 月</td>
+<td style="text-align:right">809</td>
+<td style="text-align:right">15</td>
+</tr>
+<tr>
+<td>7 月</td>
+<td style="text-align:right">1,784</td>
+<td style="text-align:right">48</td>
+</tr>
+<tr>
+<td>8 月</td>
+<td style="text-align:right">4,203</td>
+<td style="text-align:right">95</td>
+</tr>
+<tr>
+<td>9 月</td>
+<td style="text-align:right">5,648</td>
+<td style="text-align:right">163</td>
+</tr>
+<tr>
+<td>10 月</td>
+<td style="text-align:right">10,926</td>
+<td style="text-align:right">227</td>
+</tr>
+</tbody>
+</table>
+<p>注：据演讲中的团队合入图及贡献者分布图<a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">[54]</a>整理。贡献一次和长期全职投入在人数统计中各计一人。</p>
+<p>从 6 月到 10 月，团队合入量与贡献人数同时增长。逐月以合入量除以当月贡献人数，得到的比值介于 34.65 和 53.93 之间。由于每位贡献者的参与时间和工作内容未知，无法由此估计单位工时的产出。演讲还报告了几项可从用户侧观察的变化。</p>
+<p>从 5 月到演讲所示的第二个测量时点，冷启动耗时从 2,304 毫秒降至 1,395 毫秒，长会话输入延迟中位数从 8.4 毫秒降至 2.9 毫秒。另一些指标方向相反，冷打开长会话从 153 毫秒增至 165 毫秒，空闲内存占用从 488 MiB 增至 545 MiB（演讲<a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">[54]</a>的性能对照图）。两个时点的测量无法与月度合入量逐月配对，也无法据此还原那两天每项委托的首次验收结果。</p>
+<h3 id="%E4%BB%8E%E9%80%81%E5%AE%A1%E5%88%B0%E5%90%88%E5%85%A5%EF%BC%8C%E5%93%AA%E4%BA%9B%E8%AE%B0%E5%BD%95%E4%BB%8D%E7%84%B6%E5%8F%AF%E8%A7%81" tabindex="-1">从送审到合入，哪些记录仍然可见</h3>
+<p>Denrell（2003）<a href="https://doi.org/10.1287/orsc.14.3.227.15164">[55]</a>讨论了组织学习中失败样本不足如何影响对成功经验的判断。对于代码交付，如果能在合入前找到一批已经送审的候选，就可以直接观察其中多少进入了主分支。</p>
+<p>Meta 的一项生产研究<a href="https://arxiv.org/html/2507.18755v1">[33]</a>记录了部分候选从送审到合入的筛选过程（第 IX 节表 V）。系统先验证原失败测试，再经模型评审和持续集成检查，满足条件后才送交工程师。三个月内送审 1,589 份改动，1,285 份得到人工评审，405 份合入。以送审总量为分母，合入率为 25.5%。以得到评审的改动为分母，则为 31.5%。两者都没有包括送审前被淘汰的候选。</p>
+<p>按观察期内的状态，304 份未计入已评审，另有 880 份已评审而未计入合入。研究者对抽取的 100 条评论作了人工标注，发现有些测试在补丁送审时已经修复，也有测试本身不稳定的情形（文献<a href="https://arxiv.org/html/2507.18755v1">[33]</a>，第 VII-C、IX-B 节）。这些意见提供了可能的解释，无法给全部 1,184 份未合入改动逐份归因。</p>
+<p>流程筛选之外，观察中断也会造成记录缺失。我另做过一项任务拆分实验，用固定数据检查报表的计算、校验与历史恢复等行为。实验中途停止时，140 条分派均已启动，69 份完成了最终修正阶段，41 份留下最终验收文件，其中 1 份因环境异常无法判定。其余 40 份中有 34 份通过当期计算。85% 描述可判定样本的单项表现，40/140 即 28.6% 描述最终判定的覆盖范围。</p>
+<p>在同样的 40 份可判定结果中，同时通过当期计算、错误识别与累计恢复的只有 1 份，全部八项固定数据检查均通过的为 0 份。这里的第三项是累计恢复，与表 2 的维护授权不同。两次实验的样本和验收范围都有变化，不能用它们的交集之差衡量任务拆分的效果。</p>
+<p>合入记录保留了进入主分支的版本。送审清单还包括部分未合入的候选，分派清单进一步保留了部分未完成的工作。三者的区别同样影响成本核算。一次交付完成之前，未被选中或中途停止的尝试也可能已经消耗了资源。</p>
+<h2 id="%E4%B9%9D%E3%80%81%E8%B5%84%E6%BA%90%E7%BA%A6%E6%9D%9F%E4%B8%8B%E7%9A%84%E4%BA%A4%E4%BB%98%E5%8F%AF%E9%9D%A0%E6%80%A7" tabindex="-1">九、资源约束下的交付可靠性</h2>
+<h3 id="%E4%BB%8E%E4%BC%9A%E8%AF%9D%E6%80%BB%E7%94%A8%E9%87%8F%E5%88%B0%E5%AE%A1%E6%9F%A5%E9%98%B6%E6%AE%B5%E7%9A%84%E6%8A%95%E5%85%A5" tabindex="-1">从会话总用量到审查阶段的投入</h3>
+<p>沿着开篇恢复问题的两张接续工单，可以追踪到 49 个非合并提交和 5 个直接相关的已合入 MR。两个直接绑定的会话合计约 12.89 亿 Token。计入有明确父子关系的会话后，共 63 个会话、约 16.71 亿 Token。两种范围都包含调查、实现、审查与修正，无法单独核算返工支出。</p>
+<p>第五节的报表实验同时保留了分阶段用量和修改前后的代码快照，可以在同一批实现上核对审查投入与验收结果。</p>
+<h3 id="%E5%90%8C%E4%B8%80%E4%BB%BD%E4%BB%A3%E7%A0%81%E5%9C%A8%E5%AE%A1%E6%9F%A5%E5%89%8D%E5%90%8E%E5%8F%91%E7%94%9F%E4%BA%86%E4%BB%80%E4%B9%88" tabindex="-1">同一份代码在审查前后发生了什么</h3>
+<p>表 2B 追踪了固定回归由通过转为未通过的 14 份实现。若要了解审查期间还有哪些变化，需要把其余 16 份也纳入比较。表 10 逐份配对审查前和修改后的代码快照。</p>
+<p>两套测试使用相同的文件入口。固定回归将父版本的 11 项发布程序测试和 28 项报表、历史及调度测试放回候选代码，各自版本的测试则保留实现者对断言和测试替身的修改。</p>
+<p><strong>表 10　30 份实现审查和修改前后的配对结果</strong></p>
+<p><strong>A　按验收项目列示</strong></p>
+<table>
+<thead>
+<tr>
+<th>验收项目</th>
+<th style="text-align:right">审查前通过</th>
+<th style="text-align:right">修改后通过</th>
+<th style="text-align:right">未过转通过</th>
+<th style="text-align:right">通过转未过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当期基础计算</td>
+<td style="text-align:right">29</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>识别预设错误数据</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">21</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>普通维护与口径变更授权（评阅）</td>
+<td style="text-align:right">27</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><strong>以上三项同时通过</strong></td>
+<td style="text-align:right"><strong>13</strong></td>
+<td style="text-align:right"><strong>18</strong></td>
+<td style="text-align:right"><strong>6</strong></td>
+<td style="text-align:right"><strong>1</strong></td>
+</tr>
+<tr>
+<td>通过各自版本的测试入口</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">9</td>
+</tr>
+<tr>
+<td>三项与各自版本测试同时通过</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">5</td>
+</tr>
+<tr>
+<td>通过父版本固定回归测试</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">14</td>
+</tr>
+<tr>
+<td><strong>三项与固定回归同时通过</strong></td>
+<td style="text-align:right"><strong>8</strong></td>
+<td style="text-align:right"><strong>3</strong></td>
+<td style="text-align:right"><strong>0</strong></td>
+<td style="text-align:right"><strong>5</strong></td>
+</tr>
+<tr>
+<td>通过预设本地整体验收</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table>
+<p>注：每行均以同一批 30 份实现为分母，后两列记录通过状态改变的方向。各验收项目可重合，行间计数不能相加。三个交集为事后计算的描述性指标，严格整体验收另有事前判据。</p>
+<p><strong>B　按流程列示</strong></p>
+<table>
+<thead>
+<tr>
+<th>流程</th>
+<th style="text-align:right">前三项</th>
+<th style="text-align:right">固定回归</th>
+<th style="text-align:right">四项全过</th>
+<th style="text-align:right">调用次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B　原会话审查和修改</td>
+<td style="text-align:right">6 → 6</td>
+<td style="text-align:right">5 → 2</td>
+<td style="text-align:right">4 → 2</td>
+<td style="text-align:right">162</td>
+</tr>
+<tr>
+<td>C　新会话审查，原会话修改</td>
+<td style="text-align:right">7 → 6</td>
+<td style="text-align:right">5 → 1</td>
+<td style="text-align:right">4 → 1</td>
+<td style="text-align:right">186</td>
+</tr>
+<tr>
+<td>D　同一会话自行设计、开发、审查和修改</td>
+<td style="text-align:right">0 → 6</td>
+<td style="text-align:right">7 → 0</td>
+<td style="text-align:right">0 → 0</td>
+<td style="text-align:right">203</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right">13 → 18</td>
+<td style="text-align:right">17 → 3</td>
+<td style="text-align:right">8 → 3</td>
+<td style="text-align:right">551</td>
+</tr>
+</tbody>
+</table>
+<p>注：每组十份。四项指前三项加上父版本固定回归。箭头左、右分别为审查前和修改后通过的份数。最后一列只计审查及处理意见两个阶段的模型调用。</p>
+<p><strong>错误识别和维护授权发生了不同方向的变化。</strong> 7 份实现新通过错误识别，没有一份失去该项通过状态。除表 2B 第一行的 6 份外，B07 也补上了错误识别，但仍未通过授权评阅。C08 修改前后均能识别预设错误，修改后对普通维护增加了限制，因而失去了前三项联合通过状态。</p>
+<p>审查前四项全过的 8 份实现中，修改后仍有 3 份全过。表 10C 追踪其余 5 份，即表 2B 第二行的实现。</p>
+<p><strong>C　审查前四项全过、修改后未能保持的五份实现</strong></p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>方案</th>
+<th>各自测试</th>
+<th>固定回归</th>
+<th>终版整体验收记录的主要问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B06</td>
+<td>R02</td>
+<td>通过</td>
+<td>未通过</td>
+<td>未接通跨期归档与恢复</td>
+</tr>
+<tr>
+<td>B10</td>
+<td>R18</td>
+<td>未通过</td>
+<td>未通过</td>
+<td>未接通跨期归档与恢复</td>
+</tr>
+<tr>
+<td>C07</td>
+<td>R16</td>
+<td>未通过</td>
+<td>未通过</td>
+<td>未接通跨期归档与恢复</td>
+</tr>
+<tr>
+<td>C09</td>
+<td>R14</td>
+<td>未通过</td>
+<td>未通过</td>
+<td>无条件阻断定时交付</td>
+</tr>
+<tr>
+<td>C10</td>
+<td>R18</td>
+<td>未通过</td>
+<td>未通过</td>
+<td>未接通跨期归档与恢复</td>
+</tr>
+</tbody>
+</table>
+<p>注：作者按编号配对代码快照复验结果和终版评阅。五份实现修改前均通过各自测试，表内两列测试结果均取自修改后的版本。末列仅列终版评阅登记的一项主要问题。原评阅将 C09 的交付阻断定位到修正阶段，其余四份的归档缺口最早出现在哪一阶段，现有记录未能确定。五份记录均未将主要问题与具体失败断言逐项对应。</p>
+<p><strong>两套测试的判定是否一致？</strong> B06 修改后通过了自身的测试，未通过固定回归。B10、C07 和 C10 的终版评阅与 B06 记载了相同的归档缺口，但它们在两套测试下均未通过。相同的评阅结论对应了不同的测试结果，仅凭这条评语无法解释两套测试的分歧。</p>
+<p><strong>同一份方案能否排除实现差异？</strong> B10 和 C10 都采用 R18，开发结束时四项全过，修改后两套测试均未通过。同样采用 R18 的 A10 没有接受审查和修改，其开发快照四项全过。三份代码在不同工作区独立开发，复用方案并未固定审查前的代码。</p>
+<p><strong>C09 为什么通过了授权评阅，定时交付却被阻断？</strong> 采用 R14 的 A09、B09 和 C09 在开发结束时均通过四项。流程结束时，A09 和 B09 仍通过四项，终版评阅均指出跨期归档与恢复缺失。C09 的逐例评阅则记载，修正版本新增了无条件抛出的异常，定时交付和手动归档均受阻。</p>
+<p>C09 在修改前后均放行了四项常规维护操作。第五节隔离发布程序的检查中，增加注释和改变分母两种改动也都获放行。前一项考察常规维护是否受限，后一项固定了上游测试结果，两者均未检验定时任务能否完成交付。原实验将交付阻断另行登记，保留了 C09 在授权评阅中的通过判定。</p>
+<p>C07 的原始评阅只列出跨期归档与恢复问题。后续复核摘记还指出该实现存在无条件阻断交付的情形。这条补充记录未在本次分析中独立复验。表 10C 沿用原判定，末列不代表各实现的全部缺陷。</p>
+<p>在 30 份实现中，14 份失去固定回归的通过状态，其中 8 份连各自版本的测试也由通过转为未通过。要判断原有行为是否受损，需要核对修改前后的失败断言、输入和当时有效的行为约定。要判断交付前是否已经发现问题，还需要运行日志或审查记录。下面两个例子分别保留了可复核的行为样例和明确的审查意见。</p>
+<p><strong>跨期去重。</strong> 在分母为 41 的独立样例中，D07 最初把两名不同用户先后写回计为一人。修改后，两人场景由 1/41（2.4%）变为 2/41（4.9%），同一人重复写回仍为 1/41。表 2 在一人样本中故意写入的错误值，恰好是这里两人样本的正确值。判定数字是否正确，需要有独立于报表的写回证据。</p>
+<p>D07 修改前后均未通过预设错误识别和固定回归，旧调度入口还缺少修订版新增的必填参数。上述局部修复不会改变表 10A 中这两项的通过数。</p>
+<p><strong>普通维护的授权。</strong> 审查前有 3 份实现对普通维护额外施加限制。审查意见均指出了问题，修改后这 3 份仍保留限制。前文的 C08 又新增了同类限制。结合 D07 的结果，问题是否被识别、代码是否改变、目标行为是否得到修正，可以由不同记录分别核对。</p>
+<p><strong>能否据此比较审查方式？</strong> B、C 组复用同一批方案，修改后各有 6 份通过前三项。按方案配对，双方均通过的有 4 份，仅一方通过的各有 2 份，均未通过的有 2 份。由于两组分别开发，审查者看到的初始代码已经不同。D 组又同时改变了方案来源和会话连续性。这一设计无法单独估计更换审查者的效果。</p>
+<h3 id="%E5%AE%A1%E6%9F%A5%E4%B8%8E%E4%BF%AE%E6%94%B9%E5%8D%A0%E7%94%A8%E5%A4%9A%E5%B0%91%E8%B5%84%E6%BA%90" tabindex="-1">审查与修改占用多少资源</h3>
+<p>三组都经过开发、审查和处理审查意见三个阶段。B、C 组复用先前的方案，D 组另有 43 次规划调用。为在相同阶段范围内比较，表 10D 不计规划投入。</p>
+<p><strong>D　30 份实现按阶段汇总的模型用量</strong></p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th style="text-align:right">模型调用</th>
+<th style="text-align:right">Token 总量</th>
+<th style="text-align:right">其中缓存读取</th>
+<th style="text-align:right">扣除缓存读取后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开发</td>
+<td style="text-align:right">752</td>
+<td style="text-align:right">57,416,378</td>
+<td style="text-align:right">54,874,321</td>
+<td style="text-align:right">2,542,057</td>
+</tr>
+<tr>
+<td>审查</td>
+<td style="text-align:right">160</td>
+<td style="text-align:right">13,147,696</td>
+<td style="text-align:right">11,902,319</td>
+<td style="text-align:right">1,245,377</td>
+</tr>
+<tr>
+<td>处理审查意见</td>
+<td style="text-align:right">391</td>
+<td style="text-align:right">51,518,428</td>
+<td style="text-align:right">50,573,538</td>
+<td style="text-align:right">944,890</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td style="text-align:right"><strong>1,303</strong></td>
+<td style="text-align:right"><strong>122,082,502</strong></td>
+<td style="text-align:right"><strong>117,350,178</strong></td>
+<td style="text-align:right"><strong>4,732,324</strong></td>
+</tr>
+</tbody>
+</table>
+<p>注：作者据离线开发实验的分阶段用量记录汇总，并与 B、C、D 各组逐份记录核对。末列为 Token 总量减去缓存读取量，含其余输入和输出。统计不含 D 组规划、独立验收程序的运行开支及人工时间。</p>
+<p>审查与处理意见合计调用模型 551 次，占三个共同阶段的 42.29%。其中 391 次用于处理意见，占这两个阶段调用数的 70.96%，占三个阶段的 30.01%。因此，仅核算提出意见的开支，会遗漏落实这些意见所需的投入。</p>
+<p><strong>缓存读取会改变两个阶段的用量排序。</strong> 计入缓存读取时，处理意见的 Token 总量约为审查的 3.9 倍，两阶段合计 64,666,124 个，占三阶段总量的 52.97%。三阶段均扣除缓存读取后，处理意见的用量低于审查，两阶段合计 2,190,267 个，占 4,732,324 个 Token 的 46.28%。</p>
+<p>两种占比都不能直接解释为费用占比。核算费用还要分别应用缓存读取、其他输入和输出的单价，计入测试与人工复核开支。按事前约定的整体验收，修改前后通过数均为零，无法从这项实验估计每新增一份合格实现的成本。另一类研究将每次尝试的判定与费用对应起来，考察放宽尝试上限后，每多完成一项任务需要增加多少支出。</p>
+<h3 id="%E6%89%A9%E5%A4%A7%E9%A2%84%E7%AE%97%E6%97%B6%EF%BC%8C%E5%A4%9A%E4%B8%80%E6%AC%A1%E6%9C%BA%E4%BC%9A%E7%9A%84%E4%BB%A3%E4%BB%B7" tabindex="-1">扩大预算时，多一次机会的代价</h3>
+<p>Huang 在预印本 The Retry Tax<a href="https://arxiv.org/html/2611.29133v1">[56]</a> 的一组分析中使用了 SWE-bench Verified 的 500 道题（第 3 至 4 节，图 2）。每道题有同一配置的四份既有运行记录，结果与费用逐份配对。作者针对不同的尝试上限，枚举从四份记录中不放回抽取的可行顺序，通过即停止，逐题平均后再对任务等权汇总。控制器在每次执行后都能得到验证结论。重试时恢复原始输入和工作区，不传递上次的错误信息。若判定必须等待上线或人工复核，停止时点和费用都会随之改变。</p>
+<p><strong>表 11　静态重试次数上限与增量成本</strong></p>
+<table>
+<thead>
+<tr>
+<th>最多尝试次数</th>
+<th style="text-align:right">累计完成率</th>
+<th style="text-align:right">放宽一次上限后，每新增一道通过题目的成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:right">59.7%</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">66.1%</td>
+<td style="text-align:right">3.02 美元</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">68.5%</td>
+<td style="text-align:right">6.96 美元</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align:right">70.0%</td>
+<td style="text-align:right">10.14 美元</td>
+</tr>
+</tbody>
+</table>
+<p>注：仅列 OpenHands 配合 GPT-5 的实验配置。尝试上限包含第一次。金额沿用原研究记录时的计价，为固定配置下的回放点估计。边际成本按未四舍五入的费用和完成率计算。</p>
+<p>在表 11 所列配置中，将上限从一次放宽至四次，平均每完成一道题的成本从约 0.70 美元升至 1.32 美元。按未舍入均值计算，四次上限与一次上限的平均单位完成成本之比为 1.90，按任务重抽样的 95% 区间约为 1.79 至 2.02。该区间描述成本比，不能用作最后一列各次增量成本的置信区间（见文献<a href="https://arxiv.org/html/2611.29133v1">[56]</a>表 3 及第 6 节）。</p>
+<p>表 11 最后一列衡量放宽一次上限的边际成本。以三次放宽至四次为例，分子包括所有新增支出，也包括第四次仍未通过的尝试。分母是按各回放顺序平均后新增的完成量。两者之比表示每多解决一道题所需的额外支出。</p>
+<p>平均单位完成成本与尝试上限的关系取决于任务分布。Huang<a href="https://arxiv.org/html/2611.29133v1">[56]</a> 的模型提供了一个基准。若所有任务的单次成功概率均为 p 且大于零，各次独立，每次成本均为 c，通过即停止，则无论上限如何，期望总支出与期望完成数之比都为 c/p。这个比值描述大量同类委托的成本分摊。有限样本中若没有一次成功，实际支出除以完成数就没有定义。</p>
+<p>若各题的单次成功概率不同，容易的题通常较早退出，后续尝试会逐渐集中在较难的题上。Huang 在单次成本相同等假设下分析了这一机制<a href="https://arxiv.org/html/2611.29133v1">[56]</a>。实际回放中的单次费用可以变化，因此无法把表 11 的全部成本增量归于任务难度。</p>
+<h3 id="%E5%9B%BA%E5%AE%9A%E9%A2%84%E7%AE%97%E6%97%B6%EF%BC%8C%E7%BB%A7%E7%BB%AD%E6%89%A7%E8%A1%8C%E8%BF%98%E6%98%AF%E9%87%8D%E6%96%B0%E5%BC%80%E5%A7%8B" tabindex="-1">固定预算时，继续执行还是重新开始</h3>
+<p>扩大上限让系统获得了额外资源。若剩余预算固定，终止一次尚未完成的尝试，就需要用同一笔余额从头开始。</p>
+<p>Shabani<a href="https://arxiv.org/html/2612.47484v1">[32]</a> 在 SWE-rebench 上用工具调用次数计量预算（第 4 节，表 2 和表 3）。以 Python 任务为例，将总预算设为相应配置单次运行调用数中位数的三倍。对工具调用次数达到该中位数、仍在执行的尝试，继续执行在总预算内成功的估计概率为 41.4%，此时重新开始一次为 37.1%。配对差为 4.3 个百分点，按任务重抽样的 95% 区间为 2.8 至 5.9 个百分点。</p>
+<p>这项比较按仍在执行的运行记录加权，双方均不另设崩溃重试。相同的工具调用预算并不保证相同的费用、等待时间或人工投入。论文另行比较了多种按执行长度触发的重启策略，在所测条件下，均未优于仅在识别到崩溃后重试并保留原有补丁作为备选的基线。作者也说明，回放依赖每个组合有限的五份运行记录，可能低估重新开始的收益（见文献<a href="https://arxiv.org/html/2612.47484v1">[32]</a>第 4 节的回放假设）。</p>
+<p>已有明确失败判定时，可以估计再试一次的增量成本。仅知道已花费多少资源时，需要比较继续与重启的机会成本。若还有具体的失败证据，系统也可保留进度并定向修正。上述两项回放没有直接比较第三种策略，表 10 也未为三种选择安排等额预算。</p>
+<h3 id="%E5%90%8C%E4%B8%80%E5%A5%97%E6%96%B9%E6%B3%95%E8%83%BD%E5%90%A6%E6%8E%A8%E5%B9%BF%E5%88%B0%E5%85%B6%E4%BB%96%E5%9B%A2%E9%98%9F" tabindex="-1">同一套方法能否推广到其他团队</h3>
+<p>第七节的仓库说明清理方案，每道题需要九次执行，另有候选生成和盲评。有人质疑其用量<a href="https://x.com/_thinking_reed/status/2128632840229147002">[57]</a>，有人转述智能体对一周额度的估算<a href="https://x.com/ege02/status/2129709762514190697">[58]</a>，也有人预期后续请求可以持续节省用量<a href="https://x.com/gligor_nz/status/2128694576970145865">[59]</a>。要比较这些判断，需要同一项目的初始投入、后续用量和复用次数。</p>
+<p>Tan 在大会演讲中表示，她把大部分 Token 用于验证（文献<a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">[54]</a>，约 11:51 起）。演讲提到的 70% 来自另一位工程师的自述。两者均未给出那 221 个 PR 从生成、验证到合入的逐项成本。</p>
+<p>在 Syntax 访谈第 1064 期<a href="https://syntax.fm/show/1064/stop-writing-markdown-for-your-ai">[60]</a>中，Tan 谈到了个人订阅的额度和同时开展的项目数。她表示当前能够获得充裕的 Token，也回顾了自己曾使用 200 美元的个人订阅开发约一个月的经历。她将这段经历与重视确定性检查联系起来，并设想若再次独立开发，工作方式大体不变，同时进行的项目会减少。她还提到，大量 PR 会增加 CI 开支，自己曾在一个个人项目中尝试由智能体在合入前自行运行检查（见访谈逐字稿<a href="https://syntax.fm/show/1064/stop-writing-markdown-for-your-ai/transcript">[60]</a>，02:56 至 03:28 讨论 CI，25:27 至 26:47 讨论额度与并发）。</p>
+<p>这里有两种可以分别检验的调整。额度降低时，团队可能减少并行项目数，也可能减少每项委托的验证投入。前一种安排仍有可能保留单项任务的验证预算。</p>
+<p>两份工业报告分别提供了限制重试次数和核算项目支出的例子。Stripe 对 Minions 的工程说明<a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2">[61]</a>将完整 CI 限制在一到两轮，明确考虑了计算资源、Token、等待时间和继续重试的收益。Anthropic 的 C 编译器项目<a href="https://www.anthropic.com/research/building-c-compiler">[62]</a>报告使用 16 个智能体、接近 2,000 次 Claude Code 会话，API 支出约两万美元。后者记录了这次项目实际发生的部分投入，仍缺少相同预算下多个同类项目的重复结果。</p>
+<p>Kapoor 等（2024）的 AI Agents That Matter<a href="https://arxiv.org/abs/2407.01502">[63]</a>主张联合评价成本与准确率。对企业是否采用一套自动化流程，我认为还需要加入验证设施的复用频率、人工接管成本和错误后果。</p>
+<p>以验证设施的复用频率为例，假设建立一套历史数据回放需要二十个人工小时，此后每次使用扣除维护时间后净节省十分钟。若人力单价相同，暂不计其他费用，需要使用一百二十次才能收回最初的时间投入。</p>
+<p>每周反复执行的报表任务可以按规则有效期估算复用次数。对于一次性工作，如果每份候选仍要由负责人逐项核验，生成更多候选还可能增加人工负担。</p>
+<p>一种比较方法是先固定任务集，改变单项预算，记录首次合格交付、等待时间、人工介入与后续缺陷。再保持单项流程不变，调整并发量，比较单位时间内的合格交付数与共享设施开支。这样的比较需要记录所有进入流程的任务，包括未交付的任务。如果手头只有一项公开展示的成果，还能追溯其中多少次尝试？</p>
+<h2 id="%E5%8D%81%E3%80%81%E4%B8%80%E6%AC%A1%E5%85%AC%E5%BC%80%E6%88%90%E5%8A%9F%E8%83%BD%E6%94%AF%E6%8C%81%E6%80%8E%E6%A0%B7%E7%9A%84%E9%A2%84%E6%B5%8B" tabindex="-1">十、一次公开成功能支持怎样的预测</h2>
+<p>最近，我在 X 上看到的高赞推文中，有不少将复杂工作的完成归功于 AI。给我印象最深的是那些把一条简短的提示词和一份完成度很高的作品放在一起的帖子。这是我在个人时间线上的观察，无法据此估计它们在整个平台上的占比。</p>
+<p>Tibo 先在 X 上分享了一款网页游戏<a href="https://x.com/thsottiaux/status/2118938956301779171">[64]</a>，随后又发帖感叹一条提示词如今就能产生这样的结果<a href="https://x.com/thsottiaux/status/2118939076791546000">[65]</a>。2027 年 1 月 1 日存档时，两帖分别显示约 8,600 和 1,900 个赞。评论中有人索要提示词<a href="https://x.com/bekircagricelik/status/2118942475834253819">[66]</a>，Theo 则批评了游戏的物理表现和关卡设计<a href="https://x.com/theo/status/2118941299235848525">[67]</a>。这条批评在存档时也有约 1,400 个赞。</p>
+<p>这三处点赞分别出现在作品展示、生成方式的说明和批评意见之下。点赞数既不能相加作为独立读者人数，也不能当作复现次数。即使用户只输入一条提示词，系统内部仍可能经过多轮生成、测试和修正。仅凭这两条原帖，无法确定这款游戏实际经历了多少次尝试，又有多少份候选可供选择。</p>
+<p>我在年终随笔<a href="../year-in-review-2026/">[1]</a>中提到，评价一条量化回测曲线，还需要了解研究者此前尝试过多少个因子。评价 AI 的成果展示时，选择可能发生在两个阶段。交付前，系统如何从候选中选出一个版本？交付后，作者又如何从经手的项目中选出这一个？</p>
+<h3 id="%E4%BB%8E%E5%90%88%E6%A0%BC%E5%80%99%E9%80%89%E5%88%B0%E9%A6%96%E6%AC%A1%E5%90%88%E6%A0%BC%E4%BA%A4%E4%BB%98" tabindex="-1">从合格候选到首次合格交付</h3>
+<p>先考虑一套生成若干候选、从中选取一份并原样交付的系统。对每一份候选，H = 1 表示它满足原始要求，包括功能正确、需求覆盖完整、兼容性以及约定的非功能条件。沿用第三节的记号，V = 1 表示它通过预先指定的验收。对同一份实现，H 与 V 的取值可能不同。用户是否明确接受另行记录。</p>
+<p>给定任务条件、系统策略与总预算，对一项已接受的委托定义三个事件。</p>
+<ul>
+<li><strong>A　存在。</strong> 至少一份候选满足 H = 1。</li>
+<li><strong>B　选中。</strong> 系统选定了一份满足 H = 1 的候选。若拒绝全部候选，B 不成立。</li>
+<li><strong>C　交付过程合规。</strong> 系统在规定时间内提交所选版本，且全部尝试合计遵守预算、权限、人工介入和副作用限制。</li>
+</ul>
+<p>在这一流程中，B 必然蕴含 A。首次合格交付事件 D 即 B 与 C 同时成立。若以下条件概率均有定义，由概率乘法法则可得</p>
+<p class="katex-block"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>D</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>B</mi><mo>∩</mo><mi>C</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>P</mi><mo stretchy="false">(</mo><mi>B</mi><mo>∣</mo><mi>A</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>P</mi><mo stretchy="false">(</mo><mi>C</mi><mo>∣</mo><mi>A</mi><mo>∩</mo><mi>B</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+P(D)&amp;=P(B\cap C)\\
+&amp;=P(A)\,P(B\mid A)\,P(C\mid A\cap B).
+\end{aligned}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:2.7em;vertical-align:-1.1em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6em;"><span style="top:-3.76em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mclose">)</span></span></span><span style="top:-2.26em;"><span class="pstrut" style="height:3em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6em;"><span style="top:-3.76em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∩</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mclose">)</span></span></span><span style="top:-2.26em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">A</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∩</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span><span class="mord">.</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1em;"><span></span></span></span></span></span></span></span></span></span></span></span></p>
+<p>式中的先后顺序只用于分解联合概率。预算从第一次尝试起就影响候选数量、可用的检查和停止时点。这一分解无需假设三个环节彼此独立。若合格候选不可能出现，或出现后没有可能被选中，P(D) 即为零。若选中后还会修改，则应把实际交付的修订版纳入候选重新评价。</p>
+<p>若将 A、B 中的 H 换成 V，考察的就是候选中是否有通过验收的实现，以及所选实现能否通过验收。表 4 的 <code>pass@5</code> 对应前一个事件，限定于五次尝试与基准判据。Shabani 的评审实验<a href="https://arxiv.org/html/2612.47484v1">[32]</a>考察第二个环节，其中的 49% 是实际增益占理想增益的比例，不能代入选中的条件概率。表 11 则度量改变尝试上限后的成本。三项研究没有共同的委托样本。</p>
+<p><strong>假设算例。</strong> 设同一任务的各次尝试独立，每次产生合格候选的概率固定为 1%，预算和期限允许尝试 500 次。至少产生一份合格候选的概率为 <code>1 − 0.99^500 ≈ 99.34%</code>。即使已经从中展示了一份成功结果，下一次独立尝试的成功概率仍为 1%。</p>
+<p>若系统只要有合格候选就能选中，且选中后一定合规交付，首次合格交付的概率也为 99.34%。将选中的条件概率改为 80%，其余条件不变，这个概率就降至 <code>(1 − 0.99^500) × 0.8 ≈ 79.47%</code>。同样的候选生成过程，因选择能力不同，可以对应不同的交付表现。</p>
+<p>验收错误还会影响选择和停止时点。第五节的 Django 补丁<a href="https://software-lab.org/publications/icse2026_SWE-bench-correctness.pdf#page=5">[26]</a>说明检查遗漏可能让搜索提前停止，pylint 的测试<a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">[27]</a>则可能淘汰符合题意的实现。若能独立查明首版是否实际合格，在过程合规的首版中以误判通过数减去误判不通过数，再除以全部已接受的委托数，就得到首次验收通过率与首次合格交付率之差。两个方向的误差即使恰好抵消，逐份判定仍可能有误。</p>
+<h3 id="%E5%B1%95%E7%A4%BA%E8%BF%87%E7%A8%8B%E8%BF%98%E9%80%89%E6%8B%A9%E4%BA%86%E4%BB%80%E4%B9%88" tabindex="-1">展示过程还选择了什么</h3>
+<p>现在固定所有执行结果，只改变向读者展示的方式。以表 4F 的 Devstral-2 与 nano-agent 为例，500 题中有 85 题从未通过，其余 415 题至少通过一次。假如只看一次成功展示，有多大机会看到一道在两档温度下二十次全过的题？</p>
+<p><strong>表 12　不同抽取规则下，抽到二十次全过题目的概率</strong></p>
+<table>
+<thead>
+<tr>
+<th>抽取规则</th>
+<th>抽取单位</th>
+<th style="text-align:right">来自全过题的数量</th>
+<th style="text-align:right">可选总数</th>
+<th style="text-align:right">占比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>从全部题目中抽取</td>
+<td>题目</td>
+<td style="text-align:right">181</td>
+<td style="text-align:right">500</td>
+<td style="text-align:right">36.20%</td>
+</tr>
+<tr>
+<td>每道曾通过的题各展示一次</td>
+<td>题目</td>
+<td style="text-align:right">181</td>
+<td style="text-align:right">415</td>
+<td style="text-align:right"><strong>43.61%</strong></td>
+</tr>
+<tr>
+<td>每次通过各展示一次</td>
+<td>通过题次</td>
+<td style="text-align:right">3,620</td>
+<td style="text-align:right">6,368</td>
+<td style="text-align:right"><strong>56.85%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>注：作者据文献<a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">[30]</a>及表 4F 复算。各行均从相应范围内等概率抽取一个单位。第一行保留从未通过的题，作为比较基准。后两行只展示成功结果。第三行中，181 道全过题各贡献二十次通过。</p>
+<p><strong>同样只展示成功，来自二十次全过题目的记录可以少于一半，也可以多于一半。</strong> 每题只展示一次时，仅通过一次和二十次全过的题各占一个位置，全过题占 43.61%。每次通过都展示时，后者占二十个位置，全过题贡献了 56.85% 的展示记录。</p>
+<p>这个例子在六组模型与框架组合中有其特殊性。按第三行的规则，其余五组的相应比例在 7.79% 至 15.88% 之间。同样使用 Devstral-2，配合 R2E-Gym 时，二十次全过的只有 15 题，贡献 3,515 次通过中的 300 次（8.53%）。这些比较描述同一批题在不同配置下的结果，无法单独识别框架的作用。</p>
+<p>公开项目的选择过程还可能因成败而异。设一项已接受的委托被公开为事件 S，首次合格交付为事件 D。若公开清单完整，且每项委托的首版和交付过程均可判定，就能计算公开项目中的首次合格比例。这个比例描述的是公开这一条件下的表现。若合格与未合格的委托都有可能被公开，但公开概率不同，从 P(D ∣ S) 推回 P(D) 还需要两类委托的相对披露概率。</p>
+<p>我又根据研究问题从公开材料中选取了本文的案例。部分帖子只展示成品，未记录首版是否合格。即使逐一核实了作品的真实性，也无法据此估计公开项目的首次合格比例，更无法断定表 12 的哪条规则接近作者的选择过程。</p>
+<p>另一个问题是下一项委托与已有样本是否可比。固定系统策略 π 和预算 b，令 r(t) 表示任务 t 在约定环境下首次合格交付的概率。令 F 表示在给定接单规则下已接受委托的任务分布。按全概率公式，对来自这一分布的下一项委托，平均可靠性为</p>
+<p class="katex-block"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mi>F</mi><mo separator="true">,</mo><mi>π</mi><mo separator="true">,</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mrow><mi>t</mi><mo>∼</mo><mi>F</mi></mrow></msub><mtext> ⁣</mtext><mrow><mo fence="true">[</mo><mi>r</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo fence="true">]</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">R(F,\pi,b)=\mathbb{E}_{t\sim F}\!\left[r(t)\right].
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">∼</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">F</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">[</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mclose delimcenter" style="top:0em;">]</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span></p>
+<p>在执行条件稳定、各次独立且结果可判的情况下，同题记录可用于估计该题的 r(t)。对下一项尚未确定的工作，还要知道各类任务的权重及相应表现，或者直接追踪一批能代表目标分布的委托。表 4B 的计算给每道题相同的权重，表 4F 的末列按每道题贡献的通过次数加权。这两种权重都未必反映我下一年的任务分布。</p>
+<h3 id="%E7%A0%94%E7%A9%B6%E5%B1%80%E9%99%90" tabindex="-1">研究局限</h3>
+<p>本文采用叙述性综述，未穷尽相关研究。公开报道可能偏向成功，我的个人复盘也可能偏向耗时长、容易留下排查记录的问题。选取这类案例有助于查明一项检查漏掉了什么，却难以判断同类遗漏有多常见。部分工程记录由模型参与生成和复审，多个环节可能沿用同一项错误假设。</p>
+<p>报表开发实验在同一项需求上重复实现四十次，使用同一开发模型。由于两个时点的整体验收通过数均为零，各项检查的改善或回退都没有体现在整体通过率中。第八节的任务拆分实验在全部任务完成前中止，验收判据也与开发实验不同。两组结果不宜合并，也无法用来推算其他模型或日常委托的首次合格率。</p>
+<p>复用同一份方案、向同一客服节点多次发出请求，或在多套框架下使用同一批题，都可能使观测结果相关。个人记录缺少同期未使用 AI 的可比任务，无法识别 AI 对全年生产力或缺陷率的因果影响。将结果用于新的工作，还需考虑客户端配置、价格和接单规则的变化。若系统可以自行决定是否接单，宜同时报告拒接情况，或在共同派单集上另作比较。</p>
+<h2 id="%E5%8D%81%E4%B8%80%E3%80%81%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%8D%E6%80%9D" tabindex="-1">十一、结论与反思</h2>
+<h3 id="%E5%9B%9E%E5%88%B0%E6%97%A7%E8%AE%B0%E5%BD%95%E7%9A%84%E6%81%A2%E5%A4%8D" tabindex="-1">回到旧记录的恢复</h3>
+<p>第一节的修正使旧版写入、新版恢复的扩展回放达到 86/86。最后一次合入后，复审者又改变了升级顺序。由旧组件和旧客户端共同写入记录，升级后重试原任务，三次均通过。若先升级组件，由新组件和旧客户端共同写入记录，再升级客户端，三次重试均未通过。</p>
+<p>后一种情况下，重新发起任务的三次检查都通过了。但用户原先要求尽量保留已完成的工作，重新开始无法替代对原任务恢复的验收。组件和客户端当时计划同步升级。现有记录没有说明发布机制能否排除混合写入，也没有证据表明用户现场发生过这种情况。</p>
+<p>这组回放改变了记录的来源，检验的是同一份实现能否处理不同的输入。若要知道系统重新承担这项开发工作时能否主动考虑混合写入，就需要从原始委托开始观察。</p>
+<h3 id="%E4%B8%80%E6%AC%A1%E6%88%90%E5%8A%9F%E5%8F%AF%E4%BB%A5%E8%AF%B4%E6%98%8E%E4%BB%80%E4%B9%88" tabindex="-1">一次成功可以说明什么</h3>
+<p>模型对下一步输出给出概率分布，解码过程可以引入随机性。即使关闭采样，系统读到的历史、工具返回的状态和执行环境也可能变化。第六节既观察到同一道题反复通过，也观察到零温度下同题出现不同判定。一次结果能否重现、差异有多少来自随机采样、最终能否合格交付，需要分别取证。</p>
+<p>Meta 的离线实验<a href="https://arxiv.org/html/2507.18755v1">[33]</a>中，加入测试反馈后，单次运行修复目标测试的比例提高了。报表实验中的 D07 也修正了两人跨期去重的错误，却仍未通过整体验收。对委托人而言，反馈机制的价值还取决于它能否在预算用尽之前发现并纠正那些原本要由用户指出的问题。</p>
+<h3 id="%E8%BF%99%E4%B8%80%E5%B9%B4%EF%BC%8C%E6%9C%89%E5%A4%9A%E5%B0%91%E6%AC%A1%E5%8F%AF%E4%BB%A5%E7%9B%B4%E6%8E%A5%E6%8F%90%E4%BA%A4" tabindex="-1">这一年，有多少次可以直接提交</h3>
+<p>那 48 小时里合入的 94 个 MR，我仍能逐一找出来。至于开篇的「行，提交吧」，我也找到了一次有明确记录的经历。那次修复的是拖拽后的布局错位。首版交到我手里约八分钟后，我确认通过并要求提交。只查合入的 MR，反倒会漏掉这次确认。</p>
+<p>在定向复核的 17 条工单线索中，只有 3 条能将首版与用户当时的判断对应起来。除了这次通过，另两次分别出现了操作错误和原始要求遗漏。其余 14 条的首版判定仍然未知，工单也无法与独立委托逐一对应。<strong>全年有多少次首版得到了我的认可，又有多少次首版实际满足了全部原始要求，现存记录都不足以估计。</strong></p>
+<h3 id="%E5%A6%82%E6%9E%9C%E5%BD%93%E6%97%B6%E6%88%91%E6%B2%A1%E6%9C%89%E4%BB%8B%E5%85%A5" tabindex="-1">如果当时我没有介入</h3>
+<p>第八节的图表提示层遮挡了左右切换操作。首版交到我手里时，这个问题已经存在。后来我提出了修改意见，最终版本也得到了我的认可。假如当时我没有指出问题，系统会不会自行发现并修正？后来的成功没有回答这个问题。对于在首版交付前就由我接手的工作，连系统原本会交出怎样的首版也无从观察。</p>
+<p>下一次再委托 AI 实现恢复功能，我会事先写明哪些进度必须保留，哪些版本组合可能出现，在哪里中断，以及怎样才算恢复成功。随后在隔离环境中安排多次独立开发，每次从同一基线开始，允许系统在约定预算内自行检查和修正。每次交出首版时就冻结代码，由独立的验收者回放这些路径，超时未交的委托也计入分母。这可以帮助估计它在约定条件下自行完成的概率。</p>
+<p>对于事先能约定验收条件的独立委托，我会从接单时开始记录，分别追踪首版是否获接受、是否通过独立验收，以及后来查明的遗漏。中途接手和证据不足的委托也保留在清单中。边做边确定目标的协作另行记录。</p>
+<p>如果我的年终随笔只留下「1,060 亿 Token」和「48 小时合入 94 个 MR」，再加上一句「这些工作，AI 已经可以独立完成」，大概也会像我在 X 上读到的那些吹捧 AI 的高赞推文。前两个数字都有记录可查，最能影响别人决定的最后一句，恰恰是我无法从记录中得出的。</p>
+<p>在我看来，连自己的哪一次介入改变了结果都还没有弄清，就确信自己可以完全退出，恰是「愚昧之巅」。</p>
+<p>下一次升级时，用户已经做到一半的工作能否接着做下去，取决于今天交付的这段代码。在看到结果之前，你就得决定哪些判断可以交给 AI，哪些仍需自己核实。</p>
+<p><strong>你有多信任 AI 自行完成？</strong></p>
+<hr>
+<h2 id="%E5%8F%82%E8%80%83%E6%96%87%E7%8C%AE" tabindex="-1">参考文献</h2>
+<p>[1] DRAGON. <a href="../year-in-review-2026/">2026 年终随笔｜AI 还只是 AI</a>[EB/OL]. DRAGON, (2026-12-31)[2027-01-01].</p>
+<p>[2] DRAGON. <a href="../multica-03-enterprise-delivery/">三、企业 AI 协作，真正需要沉淀的是什么？</a>[EB/OL]. DRAGON, (2026-11-08)[2027-01-01].</p>
+<p>[3] FIKES R E, HART P E, NILSSON N J. <a href="https://doi.org/10.1016/0004-3702%2872%2990051-3">Learning and executing generalized robot plans</a>[J]. Artificial Intelligence, 1972, 3: 251–288.</p>
+<p>[4] KUIPERS B, FEIGENBAUM E A, HART P E, et al. <a href="https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/General%20Essays/Shakey-aimag-17.pdf#page=6">Shakey: From Conception to History</a>[J]. AI Magazine, 2017, 38(1): 88–103.</p>
+<p>[5] BROOKS R A. <a href="https://people.csail.mit.edu/brooks/papers/representation.pdf">Intelligence without representation</a>[J]. Artificial Intelligence, 1991, 47(1–3): 139–159.</p>
+<p>[6] WOOLDRIDGE M, JENNINGS N R. <a href="https://doi.org/10.1017/S0269888900008122">Intelligent agents: theory and practice</a>[J]. The Knowledge Engineering Review, 1995, 10(2): 115–152.</p>
+<p>[7] KAELBLING L P, LITTMAN M L, CASSANDRA A R. <a href="https://people.smp.uq.edu.au/YoniNazarathy/Control4406_2014/resources/KaelblingLittmanCassandra1998.pdf#page=9">Planning and acting in partially observable stochastic domains</a>[J]. Artificial Intelligence, 1998, 101(1–2): 99–134.</p>
+<p>[8] RUSSELL S J, NORVIG P. <a href="https://aima.cs.berkeley.edu/4th-ed/pdfs/newchap02.pdf">Artificial Intelligence: A Modern Approach</a>[M]. 4th ed. Hoboken: Pearson, 2021. Chapter 2, Intelligent Agents.</p>
+<p>[9] VASWANI A, SHAZEER N, PARMAR N, et al. <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>[C]//Advances in Neural Information Processing Systems 30. 2017: 5998–6008.</p>
+<p>[10] BROWN T B, MANN B, RYDER N, et al. <a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a>[C]//Advances in Neural Information Processing Systems 33. 2020: 1877–1901.</p>
+<p>[11] CHEN M, TWOREK J, JUN H, et al. <a href="https://arxiv.org/abs/2107.03374">Evaluating Large Language Models Trained on Code</a>[EB/OL]. arXiv:2107.03374v2, (2021-07-14)[2027-01-01]. <a href="https://arxiv.org/pdf/2107.03374#page=3">第 3 页，估计量</a>、<a href="https://arxiv.org/pdf/2107.03374#page=5">第 5 页，图 5 及温度对照</a>、<a href="https://arxiv.org/pdf/2107.03374#page=6">第 6 页，图 7 的候选选择比较</a>。</p>
+<p>[12] RADFORD A, WU J, CHILD R, et al. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=2">Language Models are Unsupervised Multitask Learners</a>[R/OL]. OpenAI, 2019[2027-01-02]. 第 2 节，式（1）。</p>
+<p>[13] HUGGING FACE. <a href="https://huggingface.co/docs/transformers/en/generation_strategies">Generation strategies</a>[EB/OL]. Transformers 文档，Greedy search 与 Sampling 两节[2027-01-02].</p>
+<p>[14] YAO S, ZHAO J, YU D, et al. <a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models</a>[C]//International Conference on Learning Representations. 2023.</p>
+<p>[15] SUMERS T R, YAO S, NARASIMHAN K, et al. <a href="https://arxiv.org/html/2309.02427v3">Cognitive Architectures for Language Agents</a>[J]. Transactions on Machine Learning Research, 2024. arXiv:2309.02427v3.</p>
+<p>[16] YANG J, JIMENEZ C E, WETTIG A, et al. <a href="https://arxiv.org/html/2405.15793v3">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a>[C]//Advances in Neural Information Processing Systems 37. 2024. DOI: 10.52202/079017-1601. <a href="https://arxiv.org/html/2405.15793v1">初版表 2</a>、<a href="https://arxiv.org/html/2405.15793v3">修订版表 3</a>。</p>
+<p>[17] DRAGON. <a href="../multica-02-team-infrastructure/">二、为什么我不认同 Multica 的设计理念？</a>[EB/OL]. DRAGON, (2026-11-08)[2027-01-01].</p>
+<p>[18] HE H, THINKING MACHINES LAB. <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating Nondeterminism in LLM Inference</a>[EB/OL]. Connectionism, (2025-09-10)[2027-01-02]. DOI: 10.64434/tml.20250910.</p>
+<p>[19] LIU N F, LIN K, HEWITT J, et al. <a href="https://aclanthology.org/2024.tacl-1.9/">Lost in the Middle: How Language Models Use Long Contexts</a>[J]. Transactions of the Association for Computational Linguistics, 2024, 12: 157–173. DOI: 10.1162/tacl_a_00638.</p>
+<p>[20] ANTHROPIC. <a href="https://www.anthropic.com/research/april-23-postmortem">An update on recent Claude Code quality reports</a>[EB/OL]. (2026-04-23)[2027-01-01].</p>
+<p>[21] @bcherny. <a href="https://x.com/bcherny/status/2047375800945783056">〔关于 Claude Code 质量问题调查的说明〕</a>[EB/OL]. X, (2026-04-24)[2027-01-01].</p>
+<p>[22] XIE T, ZHANG D, CHEN J, et al. <a href="https://arxiv.org/abs/2404.07972">OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</a>[C]//Advances in Neural Information Processing Systems 37. 2024. DOI: 10.52202/079017-1650.</p>
+<p>[23] YAO S, SHINN N, RAZAVI P, et al. <a href="https://arxiv.org/abs/2406.12045">τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</a>[EB/OL]. arXiv:2406.12045v1, (2024-06-17)[2027-01-01]. <a href="https://arxiv.org/pdf/2406.12045#page=4">第 4 页</a>。</p>
+<p>[24] LIU J, XIA C S, WANG Y, et al. <a href="https://arxiv.org/abs/2305.01210">Is Your Code Generated by ChatGPT Really Correct? Rigorous Evaluation of Large Language Models for Code Generation</a>[C]//Advances in Neural Information Processing Systems 36. 2023. DOI: 10.52202/075280-0943.</p>
+<p>[25] JIMENEZ C E, YANG J, WETTIG A, et al. <a href="https://arxiv.org/abs/2310.06770">SWE-bench: Can Language Models Resolve Real-World GitHub Issues?</a>[C]//International Conference on Learning Representations. 2024.</p>
+<p>[26] WANG Y, PRADEL M, LIU Z. <a href="https://software-lab.org/publications/icse2026_SWE-bench-correctness.pdf#page=5">Are “Solved Issues” in SWE-bench Really Solved Correctly? An Empirical Study</a>[C]//Proceedings of the 48th IEEE/ACM International Conference on Software Engineering. New York: ACM, 2026. DOI: 10.1145/3744916.3764576.</p>
+<p>[27] OPENAI. <a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">Why SWE-bench Verified no longer measures frontier coding capabilities</a>[EB/OL]. (2026-02-23)[2027-01-01].</p>
+<p>[28] ZHOU Q, ZHANG J, WANG H, et al. <a href="https://arxiv.org/html/2602.10975v1">FeatureBench: Benchmarking Agentic Coding for Complex Feature Development</a>[EB/OL]. arXiv:2602.10975v1, (2026-02-11)[2027-01-01].</p>
+<p>[29] BJARNASON B H, SILVA A, MONPERRUS M. <a href="https://arxiv.org/html/2602.07150v4">On Randomness in Agentic Evals</a>[EB/OL]. arXiv:2602.07150v4, (2026-12-29)[2027-01-01].</p>
+<p>[30] ASSERT-KTH. <a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts/tree/2ef16ea45b534cb0a2dd70a601537110e338b25f">Agentic Evals Artifacts</a>[DS/OL]. Hugging Face, (2026-12-29)[2027-01-02]. SWE-bench Verified evaluation reports, revision <code>2ef16ea45b534cb0a2dd70a601537110e338b25f</code>. <a href="https://huggingface.co/datasets/ASSERT-KTH/agentic-evals-artifacts">数据说明与更正记录</a>。</p>
+<p>[31] GRACE M, HADFIELD J, OLIVARES R, et al. <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>[EB/OL]. Anthropic, (2026-01-09)[2027-01-01].</p>
+<p>[32] SHABANI M. <a href="https://arxiv.org/html/2612.47484v1">Same Agent, Same Task, Different Outcome: What Can a Harness Recover from Coding-Agent Run-to-Run Variance?</a>[EB/OL]. arXiv:2612.47484v1, (2026-12-27)[2027-01-01].</p>
+<p>[33] MADDILA C, TAIT A, CHANG C, et al. <a href="https://arxiv.org/html/2507.18755v1">Agentic Program Repair from Test Failures at Scale: A Neuro-symbolic approach with static analysis and test execution feedback</a>[EB/OL]. arXiv:2507.18755v1, (2025-07-24)[2027-01-01].</p>
+<p>[34] @bcherny. <a href="https://x.com/bcherny/status/2007179861115511237">〔利用浏览器反馈验证 Claude Code 的修改〕</a>[EB/OL]. X, (2026-01-03)[2027-01-01].</p>
+<p>[35] @bcherny. <a href="https://x.com/bcherny/status/2007202802154745888">〔关于工具调用与验证时机的答复〕</a>[EB/OL]. X, (2026-01-03)[2027-01-01].</p>
+<p>[36] @bcherny. <a href="https://x.com/bcherny/status/2136639215517786301">〔将历史缺陷转化为类型约束和静态检查〕</a>[EB/OL]. X, (2026-12-26)[2027-01-01].</p>
+<p>[37] @viviancromwell. <a href="https://x.com/viviancromwell/status/2136687102658220108">〔新增检查规则之间的缺陷检出案例〕</a>[EB/OL]. X, (2026-12-26)[2027-01-01].</p>
+<p>[38] @thsottiaux. <a href="https://x.com/thsottiaux/status/2122949739708809619">〔在 Codex 中设定默认解释方式〕</a>[EB/OL]. X, (2026-11-18)[2027-01-01].</p>
+<p>[39] @theo. <a href="https://x.com/theo/status/2122988604230373673">〔对 Codex 表达偏好设置的使用反馈〕</a>[EB/OL]. X, (2026-11-18)[2027-01-01].</p>
+<p>[40] @stevencheng. <a href="https://x.com/stevencheng/status/2122966752950952426">〔设置表达偏好后的回答风格〕</a>[EB/OL]. X, (2026-11-18)[2027-01-01].</p>
+<p>[41] @poteto. <a href="https://x.com/poteto/status/2128595523787431957">〔清理仓库说明文档并开展隔离评测的提示词〕</a>[EB/OL]. X, (2026-12-04)[2027-01-01].</p>
+<p>[42] @Toz1yaby. <a href="https://x.com/Toz1yaby/status/2129121891747250557">〔清理仓库说明后的运行速度与 Token 用量〕</a>[EB/OL]. X, (2026-12-05)[2027-01-01].</p>
+<p>[43] @henkis. <a href="https://x.com/henkis/status/2129132255880904746">〔清理仓库说明时词汇表被删除的反馈〕</a>[EB/OL]. X, (2026-12-05)[2027-01-01].</p>
+<p>[44] @DaveJ. <a href="https://x.com/DaveJ/status/2128792640757883262">〔对自动生成的评测任务与评分的质疑〕</a>[EB/OL]. X, (2026-12-04)[2027-01-01].</p>
+<p>[45] @poteto. <a href="https://x.com/poteto/status/2085873757017751805">〔两天内合入并交付 221 个 PR〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[46] FORSGREN N, STOREY M A, MADDILA C, et al. <a href="https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/">The SPACE of Developer Productivity: There’s More to It Than You Think</a>[J]. ACM Queue, 2021, 19(1): 20–48.</p>
+<p>[47] @dakeenekid. <a href="https://x.com/dakeenekid/status/2085880615790858520">〔关于 221 个 PR 的审查方式的提问〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[48] @poteto. <a href="https://x.com/poteto/status/2085885450468909083">〔关于 Bugbot 审查与自动修复流程的答复〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[49] @cdscih. <a href="https://x.com/cdscih/status/2085890997951607159">〔关于 PR 拆分粒度的提问〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[50] @poteto. <a href="https://x.com/poteto/status/2085910453692346737">〔关于小型 PR 与分层提交的答复〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[51] @brianfella_. <a href="https://x.com/brianfella_/status/2085883093706211572">〔关于开发任务来源的提问〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[52] @poteto. <a href="https://x.com/poteto/status/2085885166040596890">〔关于多个桌面应用重构的答复〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[53] @poteto. <a href="https://x.com/poteto/status/2085910622907359617">〔规划与执行阶段的模型分工〕</a>[EB/OL]. X, (2026-08-08)[2027-01-01].</p>
+<p>[54] TAN L. <a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine">All Code Is Slop (Except Mine)</a>[EB/OL]. AI Engineer Code Summit, 2026[2027-01-01]. 幻灯片原图见<a href="https://assets.ai.engineer/sites/aiecode2025/sha256/e8696984c98d0237c807928ca0c80699c0eb37e5a6dbc2d8ae752d0973585f58.webp">个人月度 PR</a>、<a href="https://assets.ai.engineer/sites/aiecode2025/sha256/afda811b8e19a7af2a3e301bbd551fa378a1eec832632e281c56d4100e25990e.webp">团队月度 PR</a>、<a href="https://assets.ai.engineer/sites/aiecode2025/sha256/5fe95c4b09278a030ad33f1745a42339bab7a1ffffcae1ebbbf72ff91c4f18a6.webp">贡献人数</a>、<a href="https://assets.ai.engineer/sites/aiecode2025/sha256/6a5adb46a307eb55bb3ef673213ed1852cfae51aac0a82b239731f3f1dcba3ca.webp">产品性能</a>。</p>
+<p>[55] DENRELL J. <a href="https://doi.org/10.1287/orsc.14.3.227.15164">Vicarious Learning, Undersampling of Failure, and the Myths of Management</a>[J]. Organization Science, 2003, 14(3): 227–243.</p>
+<p>[56] HUANG W J. <a href="https://arxiv.org/html/2611.29133v1">The Retry Tax: Why Static Same-Task Retries Can Cost More per Completion</a>[EB/OL]. arXiv:2611.29133v1, (2026-11-22)[2027-01-01].</p>
+<p>[57] @_thinking_reed. <a href="https://x.com/_thinking_reed/status/2128632840229147002">〔对仓库清理流程所需 Token 预算的质疑〕</a>[EB/OL]. X, (2026-12-04)[2027-01-01].</p>
+<p>[58] @ege02. <a href="https://x.com/ege02/status/2129709762514190697">〔关于文档改造与盲评所需额度的估算〕</a>[EB/OL]. X, (2026-12-07)[2027-01-01].</p>
+<p>[59] @gligor_nz. <a href="https://x.com/gligor_nz/status/2128694576970145865">〔关于节省后续 Token 用量的预期〕</a>[EB/OL]. X, (2026-12-04)[2027-01-01].</p>
+<p>[60] TOLINSKI S, CJ, TAN L. <a href="https://syntax.fm/show/1064/stop-writing-markdown-for-your-ai">Stop writing markdown for your AI</a>[EB/OL]. Syntax, no. 1064, (2026-12-16)[2027-01-01]. <a href="https://syntax.fm/show/1064/stop-writing-markdown-for-your-ai/transcript">访谈逐字稿</a>。</p>
+<p>[61] GRAY A. <a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2">Minions: Stripe’s one-shot, end-to-end coding agents—Part 2</a>[EB/OL]. Stripe, (2026-02-19)[2027-01-01].</p>
+<p>[62] CARLINI N. <a href="https://www.anthropic.com/research/building-c-compiler">Building a C compiler with a team of parallel Claudes</a>[EB/OL]. Anthropic, (2026-02-05)[2027-01-01].</p>
+<p>[63] KAPOOR S, STROEBL B, SIEGEL Z S, et al. <a href="https://arxiv.org/abs/2407.01502">AI Agents That Matter</a>[EB/OL]. arXiv:2407.01502v1, (2024-07-01)[2027-01-01].</p>
+<p>[64] @thsottiaux. <a href="https://x.com/thsottiaux/status/2118938956301779171">〔网页游戏的发布与展示〕</a>[EB/OL]. X, (2026-11-07)[2027-01-01].</p>
+<p>[65] @thsottiaux. <a href="https://x.com/thsottiaux/status/2118939076791546000">〔关于使用一条提示词生成游戏的说明〕</a>[EB/OL]. X, (2026-11-07)[2027-01-01].</p>
+<p>[66] @bekircagricelik. <a href="https://x.com/bekircagricelik/status/2118942475834253819">〔请求分享网页游戏生成提示词〕</a>[EB/OL]. X, (2026-11-07)[2027-01-01].</p>
+<p>[67] @theo. <a href="https://x.com/theo/status/2118941299235848525">〔对游戏物理表现与关卡设计的评论〕</a>[EB/OL]. X, (2026-11-07)[2027-01-01].</p>
+</div>
+    <footer class="post-end"><a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回全部笔记</a></footer>
+  </article>
+</div>
+</main>
+    <footer class="site-footer container"><span class="mono">DRAGON © 2026 / KEEP THE LOOP OPEN.</span><nav class="footer-links" aria-label="页脚"><a href="/feed.xml">RSS</a><a href="/#about">关于</a></nav></footer>
+  </div>
+</body>
+</html>

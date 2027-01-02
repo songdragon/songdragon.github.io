@@ -18,6 +18,15 @@ html[data-theme=ice]{--paper:#f3f7fb;--surface:#fbfdff;--ink:#142337;--muted:#60
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 
+/* Numbered tables and their panels share the same Markdown conventions. */
+.prose .table-title,.prose .table-panel{margin:24px 0 8px;font-size:16px;line-height:1.55;break-after:avoid}
+.prose .table-title strong,.prose .table-panel strong{font-weight:600}
+.prose .table-panel{font-size:15px}
+.prose .table-title + .table-panel{margin-top:8px}
+.prose :is(.table-title,.table-panel) + .table-scroll{margin-top:8px}
+.prose .table-scroll.has-note{margin-bottom:8px;break-after:avoid}
+.prose .table-note{margin:8px 0 24px;color:var(--muted);font-size:14px;line-height:1.6;break-inside:avoid}
+
 /* Keep the trigger in the byline and let the expanded note span the article. */
 .post-meta{container-type:inline-size;align-items:baseline}
 .ai-disclosure{flex:1 0 96px;min-width:0}
@@ -33,3 +42,54 @@ html[data-theme=ice]{--paper:#f3f7fb;--surface:#fbfdff;--ink:#142337;--muted:#60
 html[data-theme=pixel] .hero-tags{display:none}
 
 html[data-theme=ice] .post-row:first-child{background:var(--accent-soft);border-left:3px solid var(--accent);padding-left:15px;padding-right:12px}
+
+/* Long-form reading, opt in with chapter_nav in the article. */
+@media screen {
+  html.chapter-reader{scroll-padding-top:0;--anchor-gap:38px}
+  .chapter-reader .prose [id],.chapter-reader .prose :target,.chapter-reader #main{scroll-margin-top:var(--anchor-gap)}
+  .chapter-reader .reading-layout{grid-template-columns:minmax(188px,236px) minmax(0,720px);gap:clamp(28px,3vw,52px)}
+  .chapter-reader .post-toc{display:flex;flex-direction:column;max-height:calc(100dvh - 48px);position:sticky;top:24px}
+  .chapter-reader .post-toc .back-link{margin:0 0 14px}
+  .chapter-reader .toc-block{min-height:0;display:flex;flex-direction:column}
+  .chapter-reader .toc-label{display:none}
+  .chapter-reader .toc-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;border:0;gap:1px}
+  .chapter-reader .toc-list a{flex:none;font-size:13px;display:flex;align-items:baseline;gap:10px;line-height:1.56;padding:7px 7px 7px 6px;margin:0;border:0;border-left:2px solid transparent}
+  .chapter-reader .toc-list a span{font:11px var(--mono);color:var(--muted);min-width:17px}
+  .chapter-reader .toc-list a.active,.chapter-reader .toc-list a:hover{background:var(--accent-soft);color:var(--accent);border-left-color:var(--accent);text-decoration:none}
+  .chapter-reader .toc-list a.active span{color:var(--accent)}
+  .chapter-reader .toc-list a.active{font-weight:620}
+  .readnow{border-top:2px solid var(--accent);padding:12px 0 15px;margin:0 0 12px;border-bottom:1px solid var(--line);flex:none}
+  .readlabel{font:11px var(--mono);color:var(--accent);letter-spacing:.04em;line-height:1.55}
+  .readchapter{display:block;font-size:16px;line-height:1.53;color:var(--ink);font-weight:660;margin-top:6px}
+  .readsection{display:block;font-size:13px;line-height:1.55;color:var(--accent);margin-top:6px}
+  .readsection:empty,.readtoggle{display:none}
+  .readchapter:hover,.readsection:hover{text-decoration:underline}
+}
+@media screen and (min-width:981px) and (max-width:1120px) {
+  .chapter-reader .reading-layout{grid-template-columns:184px minmax(0,1fr);gap:22px}
+  .chapter-reader .toc-list a{font-size:12px}
+}
+@media screen and (max-width:980px) {
+  html.chapter-reader{--anchor-gap:92px}
+  .chapter-reader .mobile-nav{position:static}
+  .chapter-reader .post-toc{top:0;z-index:28;max-height:none;margin:0 0 20px;display:block;background:var(--paper)}
+  .chapter-reader .post-toc .back-link,.readlabel{display:none}
+  .readnow{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;border-top:0;margin:0;padding:10px 0;background:var(--paper)}
+  .readchapter,.readsection{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1}
+  .readchapter{font-size:14px;margin:0}
+  .readsection{font-size:12px;margin-top:3px}
+  .readtoggle{display:block;grid-column:2;grid-row:1/3;font-size:13px;line-height:24px;padding:6px 9px;background:var(--paper);color:var(--accent);border:1px solid var(--line);border-radius:4px}
+  .chapter-reader .toc-block{position:absolute;inset:100% 0 auto;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 9px 10px #0001;display:none}
+  .chapter-reader .post-toc.open .toc-block{display:flex}
+  .chapter-reader .toc-list{display:flex;flex-direction:column;flex-wrap:nowrap;padding:8px 0;max-height:min(66dvh,520px)}
+  .chapter-reader .toc-list a{font-size:14px;padding:10px 8px}
+  .chapter-reader .reading-layout{margin-top:12px}
+}
+@media screen and (max-height:470px) and (min-width:981px) {
+  .chapter-reader .post-toc .back-link,.chapter-reader .readlabel{display:none}
+  .readnow{padding-block:4px;margin-bottom:4px}
+}
+@media screen and (max-width:480px) {
+  .chapter-reader .post-article h1{font-size:clamp(21px,6.6vw,29px)}
+}
+@media print { .readnow{display:none} }
