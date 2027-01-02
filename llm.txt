@@ -4,14 +4,14 @@
 
 ## 文章
 
-- [AI 编程能否一次做对、做全？](https://songdragon.github.io/posts/ai-first-delivery/): 同一道题运行十次，有几次能通过？只看到一份成功的实现，能有多大把握把下一项工作交给 AI 独立完成？从一次跨版本回归出发，结合 HumanEval 的采样实验和 500 道编程任务的逐题复算，考察首次交付的可靠性。
-- [三、企业 AI 协作，真正需要沉淀的是什么？](https://songdragon.github.io/posts/multica-03-enterprise-delivery/): 三条 Issue，写的时候都对，也都关了。半年后，新来的同事问我，这个客户今天到底能重试几次？
-- [二、为什么我不认同 Multica 的设计理念？](https://songdragon.github.io/posts/multica-02-team-infrastructure/): 今年 7 月，我跑到 Multica 的 GitHub 上问了个问题。来回聊了几次，我才弄明白，我们连对模型接下来会怎么发展的判断都不一样。
-- [一、当每个人都能指挥 AI，团队该怎么协作？](https://songdragon.github.io/posts/multica-01-ai-task-collaboration/): 我把几件事分给不同的会话去做，自己倒一直没闲着。后来我想，要是连我也去休假了呢？
-- [2026 年终随笔｜AI 还只是 AI](https://songdragon.github.io/posts/year-in-review-2026/): 我一直很好奇，网上那些把 AI 捧上天的人，到底用 AI 做出了什么产品？年底一盘点，觉得这个问题得先问问自己。
+- [AI 编程能否一次做对、做全？](https://www.zts.io/posts/ai-first-delivery/): 同一道题运行十次，有几次能通过？只看到一份成功的实现，能有多大把握把下一项工作交给 AI 独立完成？从一次跨版本回归出发，结合 HumanEval 的采样实验和 500 道编程任务的逐题复算，考察首次交付的可靠性。
+- [三、企业 AI 协作，真正需要沉淀的是什么？](https://www.zts.io/posts/multica-03-enterprise-delivery/): 三条 Issue，写的时候都对，也都关了。半年后，新来的同事问我，这个客户今天到底能重试几次？
+- [二、为什么我不认同 Multica 的设计理念？](https://www.zts.io/posts/multica-02-team-infrastructure/): 今年 7 月，我跑到 Multica 的 GitHub 上问了个问题。来回聊了几次，我才弄明白，我们连对模型接下来会怎么发展的判断都不一样。
+- [一、当每个人都能指挥 AI，团队该怎么协作？](https://www.zts.io/posts/multica-01-ai-task-collaboration/): 我把几件事分给不同的会话去做，自己倒一直没闲着。后来我想，要是连我也去休假了呢？
+- [2026 年终随笔｜AI 还只是 AI](https://www.zts.io/posts/year-in-review-2026/): 我一直很好奇，网上那些把 AI 捧上天的人，到底用 AI 做出了什么产品？年底一盘点，觉得这个问题得先问问自己。
 
 ## Optional
 
-- [博客首页](https://songdragon.github.io/)
-- [RSS 订阅](https://songdragon.github.io/feed.xml)
-- [站点地图](https://songdragon.github.io/sitemap.xml)
+- [博客首页](https://www.zts.io/)
+- [RSS 订阅](https://www.zts.io/feed.xml)
+- [站点地图](https://www.zts.io/sitemap.xml)

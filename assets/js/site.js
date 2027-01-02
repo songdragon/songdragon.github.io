@@ -102,6 +102,87 @@
     refreshPosition();
   }));
 
+  // Keep short clauses together in the title and narrow table of contents.
+  function wrapPhrases(element) {
+    if (!element.textContent.includes('，')) return;
+    const parts = element.textContent.split(/(?<=，)/u);
+    element.replaceChildren(...parts.map(part => {
+      const phrase = document.createElement('span');
+      phrase.className = 'phrase';
+      phrase.textContent = part;
+      return phrase;
+    }));
+  }
+
+  function tocMenu(toc, button) {
+    const aside = toc.closest('.post-toc');
+    const links = [...toc.children];
+    function reveal(link) {
+      if (!link || !toc.clientHeight) return;
+      const box = toc.getBoundingClientRect(), item = link.getBoundingClientRect();
+      if (item.top < box.top) toc.scrollTop += item.top - box.top - 8;
+      if (item.bottom > box.bottom) toc.scrollTop += item.bottom - box.bottom + 8;
+    }
+    function highlight(index) {
+      links.forEach((link, i) => {
+        link.classList.toggle('active', i === index);
+        if (i === index) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      reveal(links[index]);
+    }
+    function setOpen(open) {
+      aside.classList.toggle('open', open);
+      button.setAttribute('aria-expanded', String(open));
+      if (button.classList.contains('readtoggle')) button.textContent = open ? '收起 ▴' : '目录 ▾';
+      if (open) reveal(toc.querySelector('.active'));
+    }
+    button.addEventListener('click', () => setOpen(!aside.classList.contains('open')));
+    document.addEventListener('click', event => {
+      if (aside.classList.contains('open') && (!aside.contains(event.target) || event.target.closest('a'))) setOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && aside.classList.contains('open')) {
+        setOpen(false);
+        button.focus({preventScroll: true});
+      }
+    });
+    document.addEventListener('focusin', event => {
+      if (!aside.contains(event.target) && aside.classList.contains('open')) setOpen(false);
+    });
+    return { setOpen, highlight };
+  }
+
+  function sectionTracker(toc, headings) {
+    const aside = toc.closest('.post-toc');
+    const layout = aside.closest('.reading-layout');
+    const button = aside.querySelector('.toc-toggle');
+    const { setOpen, highlight } = tocMenu(toc, button);
+    button.hidden = false;
+    if (layout.dataset.readingLayout === 'right') {
+      const compact = matchMedia('(max-width:980px)');
+      const placeToc = () => {
+        setOpen(false);
+        if (compact.matches) layout.querySelector('.post-kicker').append(aside);
+        else layout.prepend(aside);
+      };
+      compact.addEventListener('change', placeToc);
+      if (compact.matches) placeToc();
+    }
+    let previous;
+    return () => {
+      let index = 0;
+      for (let i = 0; i < headings.length; i++) {
+        if (headings[i].getBoundingClientRect().top > 150) break;
+        index = i;
+      }
+      if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) index = headings.length - 1;
+      if (index === previous) return;
+      previous = index;
+      highlight(index);
+    };
+  }
+
   // Long articles list chapters only, with the current subsection pinned above them.
   function chapterTracker(toc, headings) {
     root.classList.add('chapter-reader');
@@ -123,35 +204,9 @@
       link.textContent = link.textContent.replace(/^[一二三四五六七八九十百]+、/, '');
       link.prepend(prefix);
     });
-    function reveal(link) {
-      if (!link || !toc.clientHeight) return;
-      const box = toc.getBoundingClientRect(), item = link.getBoundingClientRect();
-      if (item.top < box.top) toc.scrollTop += item.top - box.top - 8;
-      if (item.bottom > box.bottom) toc.scrollTop += item.bottom - box.bottom + 8;
-    }
-    function setOpen(open) {
-      aside.classList.toggle('open', open);
-      button.setAttribute('aria-expanded', String(open));
-      button.textContent = open ? '收起 ▴' : '目录 ▾';
-      if (open) reveal(toc.querySelector('.active'));
-    }
-    button.addEventListener('click', () => setOpen(!aside.classList.contains('open')));
-    document.addEventListener('click', event => {
-      if (aside.classList.contains('open') && (!aside.contains(event.target) || event.target.closest('a'))) setOpen(false);
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && aside.classList.contains('open')) {
-        setOpen(false);
-        button.focus({preventScroll: true});
-      }
-    });
-    document.addEventListener('focusin', event => {
-      if (!aside.contains(event.target) && aside.classList.contains('open')) setOpen(false);
-    });
+    const { setOpen, highlight } = tocMenu(toc, button);
     let previous;
     compact.addEventListener('change', () => { setOpen(false); previous = undefined; refreshPosition(); });
-    addEventListener('load', refreshPosition);
-    addEventListener('hashchange', refreshPosition);
     return () => {
       let chapter = null, part = null;
       const cutoff = compact.matches ? 106 : 90;
@@ -164,38 +219,38 @@
       previous = part || chapter;
       const index = chapters.indexOf(chapter);
       label.textContent = chapter ? '当前章节  ' + number(index + 1) + ' / ' + number(chapters.length) : '导读  /  目录';
-      headline.textContent = chapter?.textContent || title;
+      headline.textContent = chapter?.textContent || (compact.matches ? '导读 · 共 ' + chapters.length + ' 节' : title);
       headline.href = chapter ? '#' + encodeURIComponent(chapter.id) : '#main';
       sub.textContent = part?.textContent || '';
       if (part) sub.href = '#' + encodeURIComponent(part.id);
       else sub.removeAttribute('href');
-      links.forEach((link, i) => {
-        link.classList.toggle('active', i === index);
-        if (i === index) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-      reveal(links[index]);
+      highlight(index);
     };
   }
 
   let refreshToc;
   const toc = document.querySelector('.toc-list');
   if (toc) {
+    wrapPhrases(document.querySelector('.post-article h1'));
     const ids = new Set([...document.querySelectorAll('[id]')].map(el => el.id));
     const headings = [...document.querySelectorAll('.prose h2,.prose h3')];
     const byChapter = toc.closest('[data-chapter-nav]') && headings.some(h => h.tagName === 'H2');
     headings.forEach((heading, index) => {
       if (!heading.id) { let id = `section-${index + 1}`; while (ids.has(id)) id += '-'; heading.id = id; ids.add(id); }
       if (byChapter && heading.tagName !== 'H2') return;
-      const link = document.createElement('a'); link.href = `#${encodeURIComponent(heading.id)}`; link.textContent = heading.textContent; link.dataset.level = heading.tagName.slice(1); toc.append(link);
+      const link = document.createElement('a');
+      link.href = '#' + encodeURIComponent(heading.id);
+      link.dataset.level = heading.tagName.slice(1);
+      link.textContent = heading.textContent;
+      if (!byChapter) wrapPhrases(link);
+      toc.append(link);
     });
-    if (!toc.children.length) document.querySelector('.toc-block').hidden = true;
-    if (byChapter) refreshToc = chapterTracker(toc, headings);
-    else refreshToc = () => {
-      let heading = headings[0];
-      for (const item of headings) if (item.getBoundingClientRect().top <= 150) heading = item;
-      [...toc.children].forEach((link, i) => link.classList.toggle('active', headings[i] === heading));
-    };
+    if (!toc.children.length) toc.closest('.toc-block').hidden = true;
+    else {
+      refreshToc = byChapter ? chapterTracker(toc, headings) : sectionTracker(toc, headings);
+      addEventListener('load', refreshPosition);
+      addEventListener('hashchange', refreshPosition);
+    }
   }
   // Keep Markdown captions and notes outside the horizontally scrolling table.
   document.querySelectorAll('.prose table').forEach((table, index) => {

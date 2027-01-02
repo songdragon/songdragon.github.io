@@ -2,9 +2,27 @@
 <html lang="zh-CN" data-theme="pixel">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>三、企业 AI 协作，真正需要沉淀的是什么？ · DRAGON</title>
-  <meta name="description" content="三条 Issue，写的时候都对，也都关了。半年后，新来的同事问我，这个客户今天到底能重试几次？"><meta name="theme-color" content="#f7f3e8">
-  <link rel="canonical" href="https://songdragon.github.io/posts/multica-03-enterprise-delivery/">
+  <title>企业 AI 协作如何维护最新业务规则？从 Issue 到 Spec｜Multica（三） · DRAGON</title>
+  <meta name="description" content="三条已关闭的 Issue 给出了不同的重试规则。以客户导入为例，讨论怎样让代码、测试和业务规格一起更新，让新人和 AI 都能查到当前规则。">
+  <link rel="canonical" href="https://www.zts.io/posts/multica-03-enterprise-delivery/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="DRAGON">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://www.zts.io/posts/multica-03-enterprise-delivery/">
+  <meta property="article:published_time" content="2026-11-08">
+  <meta property="article:modified_time" content="2026-12-31">
+  <meta property="article:section" content="AI 与工程">
+  <meta name="twitter:card" content="summary">
+  <meta property="og:title" content="企业 AI 协作如何维护最新业务规则？从 Issue 到 Spec｜Multica（三）">
+  <meta property="og:description" content="三条已关闭的 Issue 给出了不同的重试规则。以客户导入为例，讨论怎样让代码、测试和业务规格一起更新，让新人和 AI 都能查到当前规则。">
+  <meta property="og:image" content="https://www.zts.io/assets/brand/logo.png">
+  <meta property="og:image:alt" content="DRAGON 标识">
+  <meta name="twitter:title" content="企业 AI 协作如何维护最新业务规则？从 Issue 到 Spec｜Multica（三）">
+  <meta name="twitter:description" content="三条已关闭的 Issue 给出了不同的重试规则。以客户导入为例，讨论怎样让代码、测试和业务规格一起更新，让新人和 AI 都能查到当前规则。">
+  <meta name="twitter:image" content="https://www.zts.io/assets/brand/logo.png">
+  <meta name="twitter:image:alt" content="DRAGON 标识">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.zts.io/#website","name":"DRAGON","url":"https://www.zts.io/","description":"软件工程师，记录算法、AI 与量化研究，也收藏游戏与音乐里的灵感。","inLanguage":"zh-CN","publisher":{"@id":"https://www.zts.io/#about"}},{"@type":"Person","@id":"https://www.zts.io/#about","name":"Dragon","url":"https://www.zts.io/#about"},{"@type":"BlogPosting","@id":"https://www.zts.io/posts/multica-03-enterprise-delivery/#article","url":"https://www.zts.io/posts/multica-03-enterprise-delivery/","mainEntityOfPage":"https://www.zts.io/posts/multica-03-enterprise-delivery/","headline":"三、企业 AI 协作，真正需要沉淀的是什么？","description":"三条已关闭的 Issue 给出了不同的重试规则。以客户导入为例，讨论怎样让代码、测试和业务规格一起更新，让新人和 AI 都能查到当前规则。","inLanguage":"zh-CN","datePublished":"2026-11-08","dateModified":"2026-12-31","articleSection":"AI 与工程","author":{"@id":"https://www.zts.io/#about"},"publisher":{"@id":"https://www.zts.io/#about"},"isPartOf":{"@id":"https://www.zts.io/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DRAGON","item":"https://www.zts.io/"},{"@type":"ListItem","position":2,"name":"三、企业 AI 协作，真正需要沉淀的是什么？","item":"https://www.zts.io/posts/multica-03-enterprise-delivery/"}]}]}</script>
+  <meta name="theme-color" content="#f7f3e8">
   <link rel="icon" href="/assets/brand/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
@@ -37,11 +55,26 @@
       </nav>
     </header>
     <nav class="mobile-nav" aria-label="移动端章节"><a class="active" data-section-link="articles" href="/#articles">文章</a><a data-section-link="lab" href="/#lab">实验室</a><a data-section-link="play" href="/#play">游乐场</a><a data-section-link="about" href="/#about">关于</a></nav>
-    <main id="main" class="container"><div class="reading-layout">
-  <aside class="post-toc" aria-label="文章目录"><a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回笔记</a><div class="toc-block"><p class="toc-label">ON THIS PAGE / 本文目录</p><nav class="toc-list" aria-label="正文小节"></nav><noscript><p class="section-note">正文可直接阅读；启用 JavaScript 后显示章节目录。</p></noscript></div></aside>
+    <main id="main" class="container">
+
+<div class="reading-layout" data-reading-layout="right">
+  
+  <aside class="post-toc" aria-label="文章目录">
+    <a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回笔记</a>
+    <button class="toc-toggle" type="button" aria-expanded="false" aria-controls="post-sections" hidden>本文目录</button>
+    <div class="toc-block" id="post-sections">
+      <p class="toc-label">ON THIS PAGE / 本文目录</p>
+      <nav class="toc-list" aria-label="正文小节"></nav>
+      <noscript><p class="section-note">正文可直接阅读，启用 JavaScript 后显示章节目录。</p></noscript>
+    </div>
+  </aside>
+
   <article class="post-article">
     <header>
-      <div class="post-kicker"><span class="category" data-category="ai">AI 与工程</span></div>
+      <div class="post-kicker">
+        <span class="category" data-category="ai">AI 与工程</span>
+        
+      </div>
       <h1>三、企业 AI 协作，真正需要沉淀的是什么？</h1>
       <div class="post-meta">
         <span>Dragon</span>

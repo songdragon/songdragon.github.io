@@ -2,9 +2,27 @@
 <html lang="zh-CN" data-theme="pixel">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>二、为什么我不认同 Multica 的设计理念？ · DRAGON</title>
-  <meta name="description" content="今年 7 月，我跑到 Multica 的 GitHub 上问了个问题。来回聊了几次，我才弄明白，我们连对模型接下来会怎么发展的判断都不一样。"><meta name="theme-color" content="#f7f3e8">
-  <link rel="canonical" href="https://songdragon.github.io/posts/multica-02-team-infrastructure/">
+  <title>AI 团队协作靠模型、Harness 还是 Spec？我对 Multica 的质疑（二） · DRAGON</title>
+  <meta name="description" content="从一次 GitHub 讨论出发，分析模型能力、后训练和 Harness 对 AI 团队协作的影响，追问切换模型以后，哪些工作成果还能复用。">
+  <link rel="canonical" href="https://www.zts.io/posts/multica-02-team-infrastructure/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="DRAGON">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://www.zts.io/posts/multica-02-team-infrastructure/">
+  <meta property="article:published_time" content="2026-11-08">
+  <meta property="article:modified_time" content="2026-12-31">
+  <meta property="article:section" content="AI 与工程">
+  <meta name="twitter:card" content="summary">
+  <meta property="og:title" content="AI 团队协作靠模型、Harness 还是 Spec？我对 Multica 的质疑（二）">
+  <meta property="og:description" content="从一次 GitHub 讨论出发，分析模型能力、后训练和 Harness 对 AI 团队协作的影响，追问切换模型以后，哪些工作成果还能复用。">
+  <meta property="og:image" content="https://www.zts.io/assets/brand/logo.png">
+  <meta property="og:image:alt" content="DRAGON 标识">
+  <meta name="twitter:title" content="AI 团队协作靠模型、Harness 还是 Spec？我对 Multica 的质疑（二）">
+  <meta name="twitter:description" content="从一次 GitHub 讨论出发，分析模型能力、后训练和 Harness 对 AI 团队协作的影响，追问切换模型以后，哪些工作成果还能复用。">
+  <meta name="twitter:image" content="https://www.zts.io/assets/brand/logo.png">
+  <meta name="twitter:image:alt" content="DRAGON 标识">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.zts.io/#website","name":"DRAGON","url":"https://www.zts.io/","description":"软件工程师，记录算法、AI 与量化研究，也收藏游戏与音乐里的灵感。","inLanguage":"zh-CN","publisher":{"@id":"https://www.zts.io/#about"}},{"@type":"Person","@id":"https://www.zts.io/#about","name":"Dragon","url":"https://www.zts.io/#about"},{"@type":"BlogPosting","@id":"https://www.zts.io/posts/multica-02-team-infrastructure/#article","url":"https://www.zts.io/posts/multica-02-team-infrastructure/","mainEntityOfPage":"https://www.zts.io/posts/multica-02-team-infrastructure/","headline":"二、为什么我不认同 Multica 的设计理念？","description":"从一次 GitHub 讨论出发，分析模型能力、后训练和 Harness 对 AI 团队协作的影响，追问切换模型以后，哪些工作成果还能复用。","inLanguage":"zh-CN","datePublished":"2026-11-08","dateModified":"2026-12-31","articleSection":"AI 与工程","author":{"@id":"https://www.zts.io/#about"},"publisher":{"@id":"https://www.zts.io/#about"},"isPartOf":{"@id":"https://www.zts.io/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DRAGON","item":"https://www.zts.io/"},{"@type":"ListItem","position":2,"name":"二、为什么我不认同 Multica 的设计理念？","item":"https://www.zts.io/posts/multica-02-team-infrastructure/"}]}]}</script>
+  <meta name="theme-color" content="#f7f3e8">
   <link rel="icon" href="/assets/brand/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
@@ -37,11 +55,26 @@
       </nav>
     </header>
     <nav class="mobile-nav" aria-label="移动端章节"><a class="active" data-section-link="articles" href="/#articles">文章</a><a data-section-link="lab" href="/#lab">实验室</a><a data-section-link="play" href="/#play">游乐场</a><a data-section-link="about" href="/#about">关于</a></nav>
-    <main id="main" class="container"><div class="reading-layout">
-  <aside class="post-toc" aria-label="文章目录"><a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回笔记</a><div class="toc-block"><p class="toc-label">ON THIS PAGE / 本文目录</p><nav class="toc-list" aria-label="正文小节"></nav><noscript><p class="section-note">正文可直接阅读；启用 JavaScript 后显示章节目录。</p></noscript></div></aside>
+    <main id="main" class="container">
+
+<div class="reading-layout" data-reading-layout="right">
+  
+  <aside class="post-toc" aria-label="文章目录">
+    <a class="back-link" href="/#articles"><img class="icon" src="/assets/icons/arrow-left.svg" alt="">返回笔记</a>
+    <button class="toc-toggle" type="button" aria-expanded="false" aria-controls="post-sections" hidden>本文目录</button>
+    <div class="toc-block" id="post-sections">
+      <p class="toc-label">ON THIS PAGE / 本文目录</p>
+      <nav class="toc-list" aria-label="正文小节"></nav>
+      <noscript><p class="section-note">正文可直接阅读，启用 JavaScript 后显示章节目录。</p></noscript>
+    </div>
+  </aside>
+
   <article class="post-article">
     <header>
-      <div class="post-kicker"><span class="category" data-category="ai">AI 与工程</span></div>
+      <div class="post-kicker">
+        <span class="category" data-category="ai">AI 与工程</span>
+        
+      </div>
       <h1>二、为什么我不认同 Multica 的设计理念？</h1>
       <div class="post-meta">
         <span>Dragon</span>
